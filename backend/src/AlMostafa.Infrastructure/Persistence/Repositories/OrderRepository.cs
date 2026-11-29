@@ -2,7 +2,7 @@ using AlMostafa.Application.Ordering;
 using AlMostafa.Domain.Ordering;
 using AlMostafa.Infrastructure.Persistence.Configurations;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
+using Microsoft.Data.SqlClient;
 
 namespace AlMostafa.Infrastructure.Persistence.Repositories;
 
@@ -14,8 +14,9 @@ internal sealed class OrderRepository(AppDbContext db) : IOrderRepository
         db.Orders.AsNoTracking().FirstOrDefaultAsync(o => o.IdempotencyKey == key, cancellationToken);
 
     public bool IsDuplicateIdempotencyKey(Exception exception) =>
-        exception is DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } pg }
-        && pg.ConstraintName == OrderConfiguration.IdempotencyIndex;
+        // 2601 = duplicate key in a unique index, 2627 = unique constraint violation; the message names the index.
+        exception is DbUpdateException { InnerException: SqlException { Number: 2601 or 2627 } sql }
+        && sql.Message.Contains(OrderConfiguration.IdempotencyIndex, StringComparison.Ordinal);
 
     public async Task<(IReadOnlyList<Order> Items, int TotalCount)> ListAsync(int page, int pageSize, CancellationToken cancellationToken)
     {

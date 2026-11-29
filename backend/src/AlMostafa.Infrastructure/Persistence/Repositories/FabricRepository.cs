@@ -73,9 +73,9 @@ internal sealed class FabricRepository(AppDbContext db) : IFabricRepository
 
         if (c.Search is { Length: > 0 } search)
         {
-            // One ILIKE on the normalised search_text column, served by its trigram (GIN) index.
+            // One LIKE on the normalised search_text column (case-insensitive under the default *_CI_* collation).
             var pattern = "%" + EscapeLike(search) + "%";
-            query = query.Where(f => EF.Functions.ILike(f.SearchText, pattern, "\\"));
+            query = query.Where(f => EF.Functions.Like(f.SearchText, pattern, "\\"));
         }
 
         return query;

@@ -27,7 +27,7 @@ public static class DependencyInjection
 
         services.AddSingleton<SlowQueryInterceptor>();
         services.AddDbContext<AppDbContext>((sp, options) => options
-            .UseNpgsql(connectionString, npgsql => npgsql.EnableRetryOnFailure(3))
+            .UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure(3))
             .UseSnakeCaseNamingConvention()
             .AddInterceptors(sp.GetRequiredService<SlowQueryInterceptor>()));
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());

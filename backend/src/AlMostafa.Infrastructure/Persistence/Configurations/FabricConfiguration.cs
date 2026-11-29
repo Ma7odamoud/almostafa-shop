@@ -24,7 +24,7 @@ internal sealed class FabricConfiguration : IEntityTypeConfiguration<Fabric>
         Attribute(b.ComplexProperty(f => f.Pattern), "pattern");
         Attribute(b.ComplexProperty(f => f.Category), "category");
 
-        // Photos are an ordered value list that is always loaded with the fabric -> a single jsonb column.
+        // Photos are an ordered value list that is always loaded with the fabric -> a single JSON column.
         b.ComplexProperty(f => f.Specifications, spec =>
         {
             Localized(spec.ComplexProperty(x => x.Composition), "composition", FabricSpecifications.MaxTextLength);
@@ -48,9 +48,8 @@ internal sealed class FabricConfiguration : IEntityTypeConfiguration<Fabric>
         // Default catalogue order (and admin list). A boolean index on "hidden" is never selective enough to be used.
         b.HasIndex(f => f.CreatedAt);
 
-        // Search: one normalised column + trigram GIN index => ILIKE '%term%' without scanning the table.
+        // Search: one normalised column matched with LIKE '%term%' (nvarchar(max): not indexable on SQL Server).
         b.Property(f => f.SearchText).HasMaxLength(SearchText.MaxLength).IsRequired().HasDefaultValue(string.Empty);
-        b.HasIndex(f => f.SearchText).HasMethod("gin").HasOperators("gin_trgm_ops").HasDatabaseName("ix_fabrics_search_text_trgm");
     }
 
     private static void Localized(ComplexPropertyBuilder<LocalizedText> text, string prefix, int maxLength)

@@ -19,8 +19,8 @@ Create a server ("VPS" or "droplet") at a provider such as Hetzner, DigitalOcean
 
 | Setting | Choose |
 |---|---|
-| Operating system | **Ubuntu 24.04** |
-| Size | **2 vCPU, 4 GB RAM** (building the site needs the memory) — usually €5–25/month |
+| Operating system | **Ubuntu 24.04** on an x86-64 (Intel/AMD) server — SQL Server does not run on ARM |
+| Size | **2 vCPU, 4 GB RAM** (SQL Server needs 2 GB, building the site needs the rest) — usually €5–25/month |
 | Region | Europe (Frankfurt, Amsterdam…) — closest to Cairo among common options |
 | Login | SSH key (recommended) or password |
 | Backups | **Turn on** the provider's automatic backups if offered |
@@ -79,10 +79,11 @@ cd /opt/almostafa-shop/deploy
 cp .env.example .env
 ```
 
-Generate a strong database password and copy it:
+Generate a strong database password and copy it (SQL Server requires upper and lower case, digits and a symbol —
+the `Db_` prefix provides them):
 
 ```bash
-openssl rand -hex 24
+echo "Db_$(openssl rand -hex 20)"
 ```
 
 Open the settings file:
@@ -97,7 +98,7 @@ Fill in the four lines, then save with **Ctrl+O, Enter** and exit with **Ctrl+X*
 DOMAIN=almostafa.com
 ADMIN_EMAIL=you@yourmail.com
 ADMIN_PASSWORD=a-long-password-only-you-know
-POSTGRES_PASSWORD=the-value-from-openssl
+MSSQL_SA_PASSWORD=the-value-from-openssl
 ```
 
 Keep these somewhere safe (a password manager). Never share the `.env` file.
@@ -163,7 +164,7 @@ scp -r root@203.0.113.10:/opt/almostafa-shop/deploy/backups ./almostafa-backups
 To restore (this **replaces** the current data with the backup):
 
 ```bash
-./restore.sh backups/db_2026-12-01_0315.dump backups/uploads_2026-12-01_0315.tar.gz
+./restore.sh backups/db_2026-12-01_0315.bak backups/uploads_2026-12-01_0315.tar.gz
 ```
 
 ---
@@ -214,7 +215,7 @@ docker compose restart
 
 | Data | Location | In backups |
 |---|---|---|
-| Fabrics, orders, admin account, login sessions | `pgdata` volume (PostgreSQL) | ✅ `db_*.dump` |
+| Fabrics, orders, admin account, login sessions | `mssqldata` volume (SQL Server) | ✅ `db_*.bak` |
 | Fabric photos | `uploads` volume | ✅ `uploads_*.tar.gz` |
 | HTTPS certificates | `caddy_data` volume | re-issued automatically |
 | Settings and passwords | `deploy/.env` | ❌ keep your own copy |
