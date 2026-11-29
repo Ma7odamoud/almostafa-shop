@@ -48,6 +48,21 @@ npm run dev
 Open <http://localhost:3000>. The admin area is at <http://localhost:3000/admin/login>.
 All `/api/*` and `/uploads/*` requests are proxied to `API_INTERNAL_URL` by Next.js rewrites.
 
+### SQL Server memory (catalogue requests take ~25 s)
+
+If uncached catalogue requests take about 25 seconds and the API logs `Slow database command (25000 ms)`, SQL Server
+is starved of memory: when the computer is low on free RAM, Windows shrinks SQL Server until it cannot give a query the
+few MB it needs to sort, and the query waits out SQL Server's memory-grant timeout (~25 s) first. The wait type is
+`RESOURCE_SEMAPHORE`. Reserve a floor for SQL Server (once, as an administrator of the instance):
+
+```sql
+EXEC sp_configure 'show advanced options', 1; RECONFIGURE;
+EXEC sp_configure 'min server memory (MB)', 512; RECONFIGURE;
+```
+
+The first query afterwards may still be slow while SQL Server grows; later ones take milliseconds. Freeing RAM
+(closing browsers or IDEs) helps too. Production servers in `deploy/` have enough memory for this not to happen.
+
 ## Tests and checks
 
 ```bash

@@ -27,8 +27,10 @@ public static class DatabaseInitializer
     }
 
     /// <summary>
-    /// SQL Server Express creates databases with AUTO_CLOSE ON, which closes the database whenever it is idle and
-    /// makes the next queries wait seconds for it to reopen. Turned off here; needs ALTER permission on the database.
+    /// SQL Server Express creates databases with AUTO_CLOSE ON, which closes the database whenever the last connection
+    /// ends, so the next connection pays to reopen it (and its caches start cold). Turned off here; needs ALTER
+    /// permission on the database. (Multi-second waits on simple queries are a different problem — see
+    /// "SQL Server memory" in docs/DEVELOPMENT.md.)
     /// </summary>
     private static async Task DisableAutoCloseAsync(AppDbContext db, ILogger logger, CancellationToken cancellationToken)
     {
@@ -41,7 +43,7 @@ public static class DatabaseInitializer
         }
         catch (Microsoft.Data.SqlClient.SqlException ex)
         {
-            logger.LogWarning(ex, "Could not turn off AUTO_CLOSE; queries may be slow after idle periods");
+            logger.LogWarning(ex, "Could not turn off AUTO_CLOSE; the first query after an idle period may be slower");
         }
     }
 
