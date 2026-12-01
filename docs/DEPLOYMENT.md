@@ -1,6 +1,6 @@
 # Production deployment
 
-> **Recommended path:** the ready-made single-server stack in [`deploy/`](../deploy) (Docker Compose: PostgreSQL,
+> **Recommended path:** the ready-made single-server stack in [`deploy/`](../deploy) (Docker Compose: SQL Server,
 > API, website and Caddy with automatic HTTPS, plus `backup.sh` / `restore.sh`). Step-by-step instructions:
 > [LAUNCH.md](LAUNCH.md). The rest of this page explains the moving parts for custom setups.
 
@@ -10,7 +10,7 @@
 Internet ──HTTPS──► reverse proxy (Caddy / nginx / cloud LB)
                          │  overwrites X-Forwarded-For, terminates TLS
                          ▼
-                   Next.js  (next start, :3000)  ──private network──►  ASP.NET Core API (:8080)  ──► PostgreSQL 16
+                   Next.js  (next start, :3000)  ──private network──►  ASP.NET Core API (:8080)  ──► SQL Server 2025
                                                                               │
                                                                               └─► uploads volume (persistent disk)
 ```
@@ -94,9 +94,9 @@ Never let a production deployment change the schema implicitly. Recommended flow
    dotnet tool restore
    dotnet ef migrations script --idempotent --project src/AlMostafa.Infrastructure --startup-project src/AlMostafa.API -o migrate.sql
    ```
-2. Review it, **back up the database** (`pg_dump -Fc`), then apply it:
+2. Review it, **back up the database** (`BACKUP DATABASE`, or `deploy/backup.sh`), then apply it:
    ```bash
-   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrate.sql
+   sqlcmd -C -S <server> -U <user> -P <password> -d almostafa -b -i migrate.sql
    ```
    The script is wrapped in a transaction per migration and is safe to re-run.
 3. Deploy the new API version.
@@ -128,4 +128,4 @@ Existing browser sessions from the old JWT cookie are not carried over — the a
 
 ## Backups
 
-Back up together and on the same schedule: the PostgreSQL database (`pg_dump`) and the uploads directory.
+Back up together and on the same schedule: the SQL Server database (`BACKUP DATABASE`) and the uploads directory.

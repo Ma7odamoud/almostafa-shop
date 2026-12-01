@@ -11,18 +11,21 @@ jobs:
   backend:
     runs-on: ubuntu-latest
     services:
-      postgres:
-        image: postgres:16
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2025-latest
         env:
-          POSTGRES_PASSWORD: postgres
-        ports: ["5432:5432"]
+          ACCEPT_EULA: "Y"
+          MSSQL_PID: Express
+          MSSQL_SA_PASSWORD: Ci_Test_Passw0rd
+        ports: ["1433:1433"]
         options: >-
-          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P Ci_Test_Passw0rd -Q 'SELECT 1' -b"
+          --health-interval 5s --health-timeout 5s --health-retries 30 --health-start-period 20s
     defaults:
       run:
         working-directory: backend
     env:
-      TEST_DATABASE: Host=localhost;Port=5432;Username=postgres;Password=postgres
+      TEST_DATABASE: Server=localhost,1433;User ID=sa;Password=Ci_Test_Passw0rd;TrustServerCertificate=True
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4

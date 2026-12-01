@@ -19,7 +19,7 @@ It is split into two independently deployable applications:
 ┌───────────────▼─────────────────┐
 │ backend/   ASP.NET Core .NET 10 │  All business rules, auth, validation,
 │  API → Application → Domain     │  persistence and file storage.
-│        Infrastructure ──────────┼──► PostgreSQL 16   ──► uploads directory
+│        Infrastructure ──────────┼──► SQL Server 2025 ──► uploads directory
 └─────────────────────────────────┘
 ```
 
@@ -33,7 +33,7 @@ It is split into two independently deployable applications:
 | Concern | Before the migration | After |
 |---|---|---|
 | Rendering | Next.js 16, all pages `"use client"` | unchanged |
-| Data store | `data/fabrics.json`, `data/orders.json` via `fs` | PostgreSQL + EF Core 10, imported once |
+| Data store | `data/fabrics.json`, `data/orders.json` via `fs` | SQL Server + EF Core 10, imported once |
 | API | 7 Route Handlers under `app/api/**` | ASP.NET Core minimal APIs under `/api/v1` |
 | Auth | One admin from `ADMIN_EMAIL`/`ADMIN_PASSWORD`, **plain-text compare**, HS256 JWT cookie (12 h) | ASP.NET Core Identity: hashed password, lockout, encrypted cookie (12 h), antiforgery |
 | Route guard | `proxy.ts` verified the JWT with a shared secret | `proxy.ts` asks the backend (`/auth/me`) |
@@ -57,7 +57,7 @@ AlMostafa.API ──► AlMostafa.Application ──► AlMostafa.Domain
 |---|---|---|
 | `AlMostafa.Domain` | Aggregates (`Fabric`, `Order`), value objects (`LocalizedText`, `FabricAttribute`, `FabricPhoto`), invariants, `DomainException` | nothing |
 | `AlMostafa.Application` | Use cases (application services), DTOs, request validators, ports (`IFabricRepository`, `IOrderRepository`, `IUnitOfWork`, `IIdentityService`, `IFileStorage`) | Domain, FluentValidation |
-| `AlMostafa.Infrastructure` | EF Core `AppDbContext` (+ Identity), configurations, migrations, repositories, Identity adapter, admin seeding, local file storage, legacy JSON importer | Application, EF Core/Npgsql, Identity |
+| `AlMostafa.Infrastructure` | EF Core `AppDbContext` (+ Identity), configurations, migrations, repositories, Identity adapter, admin seeding, local file storage, legacy JSON importer | Application, EF Core/SQL Server, Identity |
 | `AlMostafa.API` | Endpoints, DI composition, cookie auth/authorization, antiforgery, CORS, rate limiting, Problem Details, security headers, Serilog, health checks, OpenAPI | Application, Infrastructure |
 
 ### Modules
@@ -79,12 +79,12 @@ Ordering never queries the fabrics table directly; if Ordering is ever extracted
 |---|---|
 | **No MediatR / CQRS pipeline** | ~12 use cases with no cross-cutting pipeline needs. Plain application services are easier to read and debug (MediatR is also commercially licensed now). |
 | **Minimal APIs, not controllers** | Endpoints are one-line delegations to application services; route groups give per-module organisation and shared policies. |
-| **Repositories, but only two** | They keep Application free of EF Core and hold the PostgreSQL-specific search (`ILIKE`). No generic repository. |
+| **Repositories, but only two** | They keep Application free of EF Core and hold the database-specific search (`LIKE`). No generic repository. |
 | **Validation in two places, on purpose** | FluentValidation gives field-level 400 errors for the UI; the aggregates still enforce every invariant so no code path can bypass them. |
 | **Server-owned taxonomy labels** | Clients send only `pattern`/`category` codes; labels come from `FabricTaxonomy`, so they cannot be spoofed or drift. |
 | **No domain events** | Nothing consumes them today. Add an `OrderPlaced` event when e-mail notifications are built (see recommendations). |
 | **Order lines have no FK to fabrics** | A line is a historical snapshot (name + price at purchase time) and must survive the fabric being deleted. |
-| **Photos as a `jsonb` column** | An ordered list of value objects that is always loaded with its fabric; mapped as an EF Core 10 complex collection. |
+| **Photos as a JSON column** | An ordered list of value objects that is always loaded with its fabric; mapped as an EF Core 10 complex collection. |
 | **URL path versioning (`/api/v1`)** | One version today; a route group per version keeps the door open without a versioning library. |
 
 ### Error contract
@@ -109,16 +109,16 @@ Every error is an RFC 9457 `application/problem+json` body with a stable `code` 
 
 ## 3. Database
 
-PostgreSQL 16, snake_case naming, schema managed by EF Core migrations (`Infrastructure/Persistence/Migrations`).
+SQL Server 2025, snake_case naming, schema managed by EF Core migrations (`Infrastructure/Persistence/Migrations`).
 
 ```
 fabrics (id PK varchar(64) e.g. "fab-001")
   name_ar/en, description_ar/en, price_per_meter numeric(12,2), stock_meters numeric(12,2),
   color, color_label_ar/en, material, material_label_ar/en, pattern, pattern_label_ar/en,
-  category, category_label_ar/en, photos jsonb [{src, alt}], hidden, created_at, updated_at,
+  category, category_label_ar/en, photos json [{src, alt}], hidden, created_at, updated_at,
   composition_ar/en, width_cm, weight_gsm, season, care_ar/en   (optional specifications)
-  search_text (normalised, derived; GIN trigram index)
-  idx: created_at, search_text (trigram)
+  search_text (normalised, derived; nvarchar(max), matched with LIKE)
+  idx: created_at
 
 orders (id PK varchar(64))                order_items (id PK identity)
   customer_name, customer_phone,     1──*   order_id FK → orders (cascade)

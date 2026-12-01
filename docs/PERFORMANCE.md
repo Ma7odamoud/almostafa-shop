@@ -5,9 +5,9 @@ How data is stored, queried, cached, transferred and displayed, what was measure
 ## 1. How data moves
 
 ```
-Browser ──HTTPS──► Caddy (gzip/zstd) ──► Next.js server ──► ASP.NET Core API ──► PostgreSQL
+Browser ──HTTPS──► Caddy (gzip/zstd) ──► Next.js server ──► ASP.NET Core API ──► SQL Server
                                           │  renders pages with   │  output cache      │  indexes:
-                                          │  data (SSR)           │  (public GETs)     │  trigram search,
+                                          │  data (SSR)           │  (public GETs)     │  (search: scan),
                                           │  /api, /uploads ──────┘                    │  created_at, PKs
                                           └─ static JS/CSS/fonts (long-cached)
 Uploaded photos: API writes 480 / 960 / ≤2000 px WebP to the uploads volume, the untouched original to a private volume.
@@ -26,6 +26,10 @@ Uploaded photos: API writes 480 / 960 / ≤2000 px WebP to the uploads volume, t
 
 Realistic test catalogue: **2,000 fabrics** (8% hidden, two photos each, 40 distinct 12-megapixel phone photos)
 and 3,000 orders, on the production Docker stack (Caddy → Next.js → API → PostgreSQL) on one machine.
+
+> **Note:** these measurements were taken while the shop ran on PostgreSQL 16. It now runs on SQL Server 2025, which
+> has no trigram index: search is a `LIKE '%…%'` scan of the `search_text` column. Re-measure before relying on the
+> search numbers below.
 Lighthouse 12, mobile preset (simulated slow 4G, 4× CPU slowdown), median of 3 runs.
 
 ### Customer-perceived speed (Lighthouse mobile)
@@ -75,15 +79,15 @@ Photo upload (12 MP, 2 MB JPEG → three WebP sizes + original): about 1.2 s.
 
 ## 3. Database
 
-PostgreSQL 16. The catalogue is a single `fabrics` table on purpose: the shop sells fabric by the metre, so the fabric
+SQL Server 2025. The catalogue is a single `fabrics` table on purpose: the shop sells fabric by the metre, so the fabric
 *is* the product. There are no separate product, customer-account or inventory tables because the business has none;
 add them when the business needs them (see Future improvements).
 
 | Decision | Reason |
 |---|---|
 | Colour / material / pattern / category stored as code + bilingual label columns on `fabrics` (not lookup tables) | Every listing needs them; lookups would add four joins to the hottest query for no benefit at this size. Pattern and category labels are server-owned, so they cannot drift. |
-| `photos` as `jsonb` | Ordered list always read with its fabric. |
-| `search_text` (derived column) | All searchable text, normalised once on save, so search is one indexed predicate instead of 12 `ILIKE`s. |
+| `photos` as a JSON column | Ordered list always read with its fabric. |
+| `search_text` (derived column) | All searchable text, normalised once on save, so search is one predicate instead of 12 `LIKE`s. |
 | `order_items` without FK to `fabrics` | Lines are snapshots (name, price) and must survive fabric deletion. |
 
 ### Indexes
@@ -92,7 +96,7 @@ add them when the business needs them (see Future improvements).
 |---|---|
 | `pk_fabrics (id)` | fabric page, order pricing (`IN (...)`) |
 | `ix_fabrics_created_at` | default catalogue order, admin list |
-| `ix_fabrics_search_text_trgm` (GIN, `gin_trgm_ops`) | search and suggestions (`ILIKE '%…%'`, 3+ characters) |
+| *(none on `search_text`)* | search and suggestions (`LIKE '%…%'`, 3+ characters) scan the column — `nvarchar(max)` cannot be indexed, and a leading `%` could not use a B-tree index anyway |
 | `pk_orders`, `ix_orders_created_at` | admin order list (newest first) |
 | `ux_orders_idempotency_key` (unique, partial) | duplicate-submission protection |
 | `ix_order_items_order_id` | loading an order's lines |
@@ -108,7 +112,7 @@ Removed: `ix_fabrics_hidden` (a boolean is never selective enough to be used) an
 - Count + page = 2 queries per listing; facets = 3 small `GROUP BY` queries; similar fabrics = 1 ranked query with `LIMIT`.
 - Order placement = 1 lookup of the requested fabrics (`IN`) + 1 transaction for the order and its lines.
 - No N+1 patterns: order lines load in a split query; nothing loads per row.
-- Connections are pooled by Npgsql (default pool, `DISCARD ALL` on return); every query is async with cancellation.
+- Connections are pooled by Microsoft.Data.SqlClient (default pool, connection reset on reuse); every query is async with cancellation.
 
 ## 4. Search
 
@@ -117,9 +121,9 @@ Removed: `ix_fabrics_hidden` (a boolean is never selective enough to be used) an
   So "أزرق", "ازرق" and "اَزْرَق" find the same fabrics.
 - Covers names, descriptions, colour/material/pattern/category labels and composition, in both languages.
 - `LIKE` wildcards in the query are escaped; queries are capped at 100 characters.
-- PostgreSQL's trigram index is sufficient up to hundreds of thousands of fabrics. A dedicated search engine is not
-  justified. Consider PostgreSQL full-text ranking (or an engine) only if relevance ordering, typo tolerance or
-  synonyms become requirements.
+- On SQL Server the search scans `search_text`, which is fine for a shop's catalogue (thousands of fabrics). If it
+  grows far beyond that, or relevance ordering, typo tolerance or synonyms become requirements, consider SQL Server
+  full-text search (included in Express with Advanced Services) or a dedicated search engine.
 
 ## 5. Caching
 
@@ -166,7 +170,7 @@ cache to Redis (`AddStackExchangeRedisOutputCache`) so evictions reach every ins
 
 - Every request is logged with method, path, status and duration (JSON in production).
 - Database commands slower than 200 ms (`Database__SlowQueryMilliseconds`) are logged as warnings with their SQL text
-  (placeholders only, never parameter values). Expect a few right after a restart while PostgreSQL's memory cache is
+  (placeholders only, never parameter values). Expect a few right after a restart while SQL Server's buffer cache is
   cold; repeated warnings for the same query mean it needs attention.
 - Health: `GET /health` (API + database).
 

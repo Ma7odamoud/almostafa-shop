@@ -27,6 +27,27 @@ public static class DatabaseInitializer
     }
 
     /// <summary>
+    /// SQL Server Express creates databases with AUTO_CLOSE ON, which closes the database whenever the last connection
+    /// ends, so the next connection pays to reopen it (and its caches start cold). Turned off here; needs ALTER
+    /// permission on the database. (Multi-second waits on simple queries are a different problem — see
+    /// "SQL Server memory" in docs/DEVELOPMENT.md.)
+    /// </summary>
+    private static async Task DisableAutoCloseAsync(AppDbContext db, ILogger logger, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.Database.ExecuteSqlRawAsync(
+                "IF EXISTS (SELECT 1 FROM sys.databases WHERE database_id = DB_ID() AND is_auto_close_on = 1) " +
+                "ALTER DATABASE CURRENT SET AUTO_CLOSE OFF",
+                cancellationToken);
+        }
+        catch (Microsoft.Data.SqlClient.SqlException ex)
+        {
+            logger.LogWarning(ex, "Could not turn off AUTO_CLOSE; the first query after an idle period may be slower");
+        }
+    }
+
+    /// <summary>
     /// Applies pending migrations (only when <c>Database:MigrateOnStartup</c> is true), bootstraps the admin
     /// account and runs the one-time legacy import. Nothing here drops, truncates or overwrites existing data.
     /// </summary>
@@ -44,6 +65,7 @@ public static class DatabaseInitializer
             await db.Database.MigrateAsync(cancellationToken);
             var applied = await db.Database.GetAppliedMigrationsAsync(cancellationToken);
             logger.LogInformation("Database schema is up to date ({Count} migrations applied)", applied.Count());
+            await DisableAutoCloseAsync(db, logger, cancellationToken);
         }
 
         await BackfillSearchTextAsync(db, logger, cancellationToken);

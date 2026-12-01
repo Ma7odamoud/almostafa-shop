@@ -8,3 +8,6 @@
 .env*
 !.env.example
 *.pem
+
+# Local dev admin credentials
+*.local.env

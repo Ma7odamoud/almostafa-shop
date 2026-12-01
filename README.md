@@ -6,15 +6,16 @@ Fine fabrics and bespoke tailoring: a bilingual (Arabic / English) storefront wi
 |---|---|---|
 | Frontend | Next.js 16, React 19, TypeScript | [`frontend/`](frontend) |
 | Backend API | ASP.NET Core (.NET 10), Clean Architecture, EF Core 10 | [`backend/`](backend) |
-| Database | PostgreSQL 16 | migrations in `backend/src/AlMostafa.Infrastructure/Persistence/Migrations` |
+| Database | SQL Server 2025 (Express is enough) | migrations in `backend/src/AlMostafa.Infrastructure/Persistence/Migrations` |
 
 The Next.js app is frontend-only. All business logic, authentication, validation, persistence and file storage live in
 the ASP.NET Core API. The browser talks only to the Next.js origin, which proxies `/api/*` and `/uploads/*` to the API.
 
 ## Quick start
 
-Requirements: .NET SDK 10, Node.js 22, PostgreSQL 16 (user `postgres` / password `postgres` on localhost for the
-default development settings).
+Requirements: .NET SDK 10, Node.js 22, SQL Server 2025 (the default development settings connect to the named instance
+`localhost\SQL2025` with Windows authentication — change `backend/src/AlMostafa.API/appsettings.Development.json` if
+yours differs).
 
 Terminal 1 — API on http://localhost:5080 (API reference at `/docs`):
 
@@ -63,7 +64,7 @@ TypeScript types up to date, no un-migrated model changes).
 
 | Item | Status |
 |---|---|
-| Real database | ✅ PostgreSQL with migrations — provision a production instance |
+| Real database | ✅ SQL Server with migrations — provision a production instance |
 | Hashed admin password | ✅ ASP.NET Core Identity (min. 8 characters, lockout after 5 failures) |
 | Server-side price calculation | ✅ Orders are priced by the API |
 | Real prices and stock | ⚠️ Set in the admin panel, shown in EGP (0 = "upon inquiry" / "by order") |

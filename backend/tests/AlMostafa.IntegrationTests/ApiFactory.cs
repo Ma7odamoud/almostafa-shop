@@ -1,15 +1,15 @@
 using AlMostafa.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Npgsql;
 
 namespace AlMostafa.IntegrationTests;
 
 /// <summary>
-/// Boots the real API against a throw-away PostgreSQL database (migrated + legacy-imported on startup).
-/// DbServer: env var <c>TEST_DATABASE</c> (an Npgsql connection string without Database), default localhost/postgres.
+/// Boots the real API against a throw-away SQL Server database (migrated + legacy-imported on startup).
+/// DbServer: env var <c>TEST_DATABASE</c> (a SqlClient connection string without Database), default localhost\SQL2025 with Windows auth.
 /// </summary>
 public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
@@ -22,9 +22,10 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public string OriginalsPath { get; } = Path.Combine(Path.GetTempPath(), "almostafa-originals-" + Guid.NewGuid().ToString("N"));
 
     private static string DbServer =>
-        Environment.GetEnvironmentVariable("TEST_DATABASE") ?? "Host=localhost;Port=5432;Username=postgres;Password=postgres";
+        Environment.GetEnvironmentVariable("TEST_DATABASE")
+        ?? @"Server=localhost\SQL2025;Integrated Security=True;TrustServerCertificate=True";
 
-    public string ConnectionString => new NpgsqlConnectionStringBuilder(DbServer) { Database = _database }.ConnectionString;
+    public string ConnectionString => new SqlConnectionStringBuilder(DbServer) { InitialCatalog = _database }.ConnectionString;
 
     protected virtual int LoginPerMinute => 1000;
 
@@ -61,10 +62,12 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
-        NpgsqlConnection.ClearAllPools();
-        await using var conn = new NpgsqlConnection(DbServer);
+        SqlConnection.ClearAllPools();
+        await using var conn = new SqlConnection(DbServer);
         await conn.OpenAsync();
-        await using var cmd = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{_database}\" WITH (FORCE)", conn);
+        await using var cmd = new SqlCommand(
+            $"IF DB_ID(N'{_database}') IS NOT NULL BEGIN ALTER DATABASE [{_database}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{_database}]; END",
+            conn);
         await cmd.ExecuteNonQueryAsync();
         if (Directory.Exists(_uploads)) Directory.Delete(_uploads, recursive: true);
         if (Directory.Exists(OriginalsPath)) Directory.Delete(OriginalsPath, recursive: true);

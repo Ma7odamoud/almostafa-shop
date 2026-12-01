@@ -4,7 +4,8 @@
 
 - .NET SDK 10.0.1xx (`backend/global.json`)
 - Node.js 22 + npm
-- PostgreSQL 16 (local install or `docker run -d -p 5432:5432 -e POSTGRES_PASSWORD=postgres postgres:16`)
+- SQL Server 2025 — a local install (Express or Developer edition, instance name `SQL2025`) or
+  `docker run -d -p 1433:1433 -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD=Dev_Passw0rd mcr.microsoft.com/mssql/server:2025-latest`
 
 ## 1. Backend
 
@@ -26,9 +27,12 @@ dotnet run --project src/AlMostafa.API --launch-profile http
 
 In Development (`appsettings.Development.json`) the API:
 - listens on `http://localhost:5080`,
-- connects to `Host=localhost;Database=almostafa;Username=postgres;Password=postgres` — override with the
+- connects to `Server=localhost\SQL2025;Database=almostafa;Integrated Security=True;TrustServerCertificate=True`
+  (Windows authentication) — for Docker use
+  `Server=localhost,1433;Database=almostafa;User ID=sa;Password=Dev_Passw0rd;TrustServerCertificate=True`; override with the
   `ConnectionStrings__Database` environment variable or `dotnet user-secrets`,
-- applies migrations automatically and imports the sample fabrics from `backend/data/legacy/`,
+- applies migrations automatically (and turns off `AUTO_CLOSE`, which SQL Server Express enables on new databases)
+  and imports the sample fabrics from `backend/data/legacy/`,
 - stores uploads in `backend/data/uploads/` (git-ignored),
 - serves the API reference at `http://localhost:5080/docs`.
 
@@ -44,6 +48,21 @@ npm run dev
 Open <http://localhost:3000>. The admin area is at <http://localhost:3000/admin/login>.
 All `/api/*` and `/uploads/*` requests are proxied to `API_INTERNAL_URL` by Next.js rewrites.
 
+### SQL Server memory (catalogue requests take ~25 s)
+
+If uncached catalogue requests take about 25 seconds and the API logs `Slow database command (25000 ms)`, SQL Server
+is starved of memory: when the computer is low on free RAM, Windows shrinks SQL Server until it cannot give a query the
+few MB it needs to sort, and the query waits out SQL Server's memory-grant timeout (~25 s) first. The wait type is
+`RESOURCE_SEMAPHORE`. Reserve a floor for SQL Server (once, as an administrator of the instance):
+
+```sql
+EXEC sp_configure 'show advanced options', 1; RECONFIGURE;
+EXEC sp_configure 'min server memory (MB)', 512; RECONFIGURE;
+```
+
+The first query afterwards may still be slow while SQL Server grows; later ones take milliseconds. Freeing RAM
+(closing browsers or IDEs) helps too. Production servers in `deploy/` have enough memory for this not to happen.
+
 ## Tests and checks
 
 ```bash
@@ -51,8 +70,8 @@ cd backend
 dotnet test
 ```
 
-Integration tests create and drop a temporary database per test class. They connect to `localhost` as
-`postgres`/`postgres` unless `TEST_DATABASE` is set (an Npgsql connection string without `Database=`).
+Integration tests create and drop a temporary database per test class. They connect to `localhost\SQL2025` with
+Windows authentication unless `TEST_DATABASE` is set (a SQL Server connection string without `Database=`).
 
 ```bash
 cd frontend
@@ -89,7 +108,7 @@ without an explicit data-migration step. CI fails if the model has changes witho
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `ConnectionStrings__Database` | — (**required**) | Npgsql connection string |
+| `ConnectionStrings__Database` | — (**required**) | SQL Server connection string |
 | `ADMIN_EMAIL` | — | Admin account to bootstrap (also `Admin__Email`) |
 | `ADMIN_PASSWORD` | — | Its password. Updates the stored hash if changed; may be removed after first start (also `Admin__Password`) |
 | `ASPNETCORE_ENVIRONMENT` | `Production` | `Development` enables the dev settings above |

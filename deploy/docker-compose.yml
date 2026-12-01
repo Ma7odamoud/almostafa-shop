@@ -4,19 +4,21 @@ name: almostafa
 
 services:
   db:
-    image: postgres:16-alpine
+    # SQL Server 2025, Express edition (free for production; 50 GB per database). Needs an x86-64 server with 2 GB+ RAM.
+    image: mcr.microsoft.com/mssql/server:2025-latest
     restart: unless-stopped
     environment:
-      POSTGRES_DB: almostafa
-      POSTGRES_USER: almostafa
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Express
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in deploy/.env}
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - mssqldata:/var/opt/mssql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U almostafa -d almostafa"]
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b -o /dev/null"]
       interval: 5s
       timeout: 5s
-      retries: 20
+      retries: 30
+      start_period: 30s
     networks: [internal]
 
   api:
@@ -27,7 +29,7 @@ services:
       db:
         condition: service_healthy
     environment:
-      ConnectionStrings__Database: Host=db;Database=almostafa;Username=almostafa;Password=${POSTGRES_PASSWORD}
+      ConnectionStrings__Database: Server=db;Database=almostafa;User ID=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True
       # Single server: apply pending database migrations on start (they only ever add, never delete).
       Database__MigrateOnStartup: "true"
       ADMIN_EMAIL: ${ADMIN_EMAIL:?Set ADMIN_EMAIL in deploy/.env}
@@ -76,7 +78,7 @@ networks:
         - subnet: 172.30.0.0/24
 
 volumes:
-  pgdata:     # all shop data: fabrics, orders, admin account
+  mssqldata:  # all shop data: fabrics, orders, admin account
   uploads:    # fabric photos, web sizes (served at /uploads)
   originals:  # untouched uploaded photos (private, never served)
   caddy_data: # HTTPS certificates
