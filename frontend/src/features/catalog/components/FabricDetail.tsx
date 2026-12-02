@@ -10,6 +10,8 @@ import SizeGuideModal from "@/features/catalog/components/SizeGuideModal";
 import { sizeGuide } from "@/features/catalog/data/size-guide";
 import type { Fabric, FabricSummary } from "@/features/catalog/types";
 import FabricCard from "@/features/catalog/components/FabricCard";
+import NotifyMeForm from "@/features/catalog/components/NotifyMeForm";
+import { isSoldOut, stockLabel } from "@/features/catalog/stock";
 import { handleImageError, responsiveImage, thumbnailSrc } from "@/lib/images";
 import {
   CheckIcon,
@@ -71,7 +73,7 @@ export default function FabricDetail({ fabric, similar }: { fabric: Fabric; simi
   const name = isAr ? fabric.nameAr : fabric.nameEn;
   const desc = isAr ? fabric.descriptionAr : fabric.descriptionEn;
   const hasPrice = fabric.pricePerMeter > 0;
-  const hasStock = fabric.stockMeters > 0;
+  const soldOut = isSoldOut(fabric);
   const totalPrice = hasPrice ? formatPrice(fabric.pricePerMeter * meters, locale) : null;
   const activeCat = sizeGuide.categories.find((c) => c.key === garment) ?? sizeGuide.categories[0];
   const specs = getFabricSpecs(fabric, locale);
@@ -282,12 +284,11 @@ export default function FabricDetail({ fabric, similar }: { fabric: Fabric; simi
                 borderRadius: "var(--radius-sm)",
                 padding: "0.45rem 0.9rem",
                 fontSize: "0.82rem",
-                color: "var(--fg-body)",
+                color: soldOut ? "#e55" : fabric.remainingMeters != null ? "#ffa040" : "var(--fg-body)",
+                fontWeight: soldOut ? 600 : 400,
               }}
             >
-              {hasStock
-                ? `${t(locale, "stockLeft")}: ${fabric.stockMeters} ${t(locale, "meters")}`
-                : t(locale, "demoStock")}
+              {stockLabel(fabric, locale)}
             </span>
           </div>
 
@@ -476,6 +477,9 @@ export default function FabricDetail({ fabric, similar }: { fabric: Fabric; simi
 
           {/* Primary + Secondary CTAs */}
           <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
+            {soldOut ? (
+              <NotifyMeForm fabricId={fabric.id} locale={locale} />
+            ) : (
             <button
               onClick={handleAddToCart}
               style={{
@@ -501,6 +505,7 @@ export default function FabricDetail({ fabric, similar }: { fabric: Fabric; simi
               {added && <CheckIcon size={18} />}
               <span>{added ? (isAr ? "أُضيف للسلة" : "Added to Cart") : t(locale, "addToCart")}</span>
             </button>
+            )}
 
             <Link
               href={`/contact?type=tailoring&fabric=${encodeURIComponent(name)}`}

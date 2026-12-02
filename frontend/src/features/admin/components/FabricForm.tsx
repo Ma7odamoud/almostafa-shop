@@ -1,30 +1,13 @@
-// Admin fabric form — add/edit fabric
+// Admin fabric form — edits how a fabric looks on the website.
+// Price, stock, category and whether it is listed come from the shop system and are read-only here.
 "use client";
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useLang } from "@/lib/preferences/preferences";
 import { t } from "@/lib/i18n";
-import type { Fabric } from "@/features/catalog/types";
-import { adminService } from "@/features/admin/services/admin";
+import { adminService, type AdminFabric, type SystemFabric } from "@/features/admin/services/admin";
 import { errorMessage, ApiError } from "@/lib/api/errors";
 
-type FabricFormState = Omit<Fabric, "id" | "updatedAt">;
-
-const EMPTY_FABRIC: FabricFormState = {
-  nameAr: "", nameEn: "",
-  descriptionAr: "", descriptionEn: "",
-  pricePerMeter: 0,
-  stockMeters: 0,
-  color: "", colorLabel: { ar: "", en: "" },
-  material: "", materialLabel: { ar: "", en: "" },
-  pattern: "plain", patternLabel: { ar: "سادة", en: "Plain" },
-  category: "suit", categoryLabel: { ar: "بدلة", en: "Suit" },
-  photos: [],
-  hidden: false,
-  seasonLabel: null,
-  compositionAr: "", compositionEn: "",
-  widthCm: null, weightGsm: null, season: null,
-  careAr: "", careEn: "",
-};
+type FabricFormState = Omit<AdminFabric, "id" | "updatedAt" | "system" | "listed" | "waitingForStock">;
 
 // Codes must match the backend's FabricTaxonomy.Seasons.
 const SEASONS = [
@@ -45,24 +28,20 @@ const PATTERNS = [
   { value: "other", ar: "أنماط أخرى", en: "Other Patterns" },
 ];
 
-const CATEGORIES = [
-  { value: "suit", ar: "بدلة", en: "Suit" },
-  { value: "jacket", ar: "جاكيت", en: "Jacket" },
-  { value: "trousers", ar: "بنطلون", en: "Trousers" },
-  { value: "coat", ar: "معطف", en: "Coat" },
-];
-
 interface Props {
-  fabric: Fabric | null;
+  fabric: AdminFabric;
   onCancel: () => void;
   onSaved: () => void;
 }
 
 export default function FabricForm({ fabric, onCancel, onSaved }: Props) {
   const { locale } = useLang();
-  const isNew = !fabric;
 
-  const [form, setForm] = useState<FabricFormState>(fabric ?? { ...EMPTY_FABRIC });
+  const [form, setForm] = useState<FabricFormState>(fabric);
+  const [system, setSystem] = useState(fabric.system);
+  const [linkSearch, setLinkSearch] = useState("");
+  const [candidates, setCandidates] = useState<SystemFabric[]>([]);
+  const [linking, setLinking] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
   const [error, setError] = useState("");
@@ -88,6 +67,30 @@ export default function FabricForm({ fabric, onCancel, onSaved }: Props) {
     }
   }
 
+  useEffect(() => {
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      adminService.listSystemFabrics(linkSearch || undefined)
+        .then((list) => { if (!cancelled) setCandidates(list); })
+        .catch(() => { if (!cancelled) setCandidates([]); });
+    }, 250);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [linkSearch]);
+
+  async function link(systemFabricId: number | null) {
+    if (systemFabricId === null && !confirm("Unlink this fabric from the shop system? It will disappear from the website.")) return;
+    setError("");
+    setLinking(true);
+    try {
+      const updated = await adminService.link(fabric.id, systemFabricId);
+      setSystem(updated.system);
+    } catch (err) {
+      setError(errorMessage(err, locale));
+    } finally {
+      setLinking(false);
+    }
+  }
+
   function removePhoto(i: number) {
     set("photos", form.photos.filter((_, idx) => idx !== i));
   }
@@ -100,22 +103,20 @@ export default function FabricForm({ fabric, onCancel, onSaved }: Props) {
       return;
     }
     setSaving(true);
-    // Labels for pattern/category are owned by the backend; only their codes are sent.
+    // Pattern labels are owned by the backend; only the code is sent.
     const payload = {
       nameAr: form.nameAr, nameEn: form.nameEn,
       descriptionAr: form.descriptionAr, descriptionEn: form.descriptionEn,
-      pricePerMeter: form.pricePerMeter, stockMeters: form.stockMeters,
       color: form.color, colorLabel: form.colorLabel,
       material: form.material, materialLabel: form.materialLabel,
-      pattern: form.pattern, category: form.category,
-      photos: form.photos, hidden: form.hidden,
+      pattern: form.pattern,
+      photos: form.photos,
       compositionAr: form.compositionAr, compositionEn: form.compositionEn,
       widthCm: form.widthCm, weightGsm: form.weightGsm, season: form.season,
       careAr: form.careAr, careEn: form.careEn,
     };
     try {
-      if (fabric) await adminService.updateFabric(fabric.id, payload);
-      else await adminService.createFabric(payload);
+      await adminService.updateDisplay(fabric.id, payload);
       onSaved();
     } catch (err) {
       const fieldErrors = err instanceof ApiError ? Object.values(err.fieldErrors).flat() : [];
@@ -125,17 +126,13 @@ export default function FabricForm({ fabric, onCancel, onSaved }: Props) {
     }
   }
 
-  const patternObj = PATTERNS.find((p) => p.value === form.pattern) ?? PATTERNS[0];
-  const categoryObj = CATEGORIES.find((c) => c.value === form.category) ?? CATEGORIES[0];
 
   return (
     <div style={{ maxWidth: 800, margin: "0 auto", padding: "2rem 1.5rem" }}>
       <div className="admin-badge" style={{ marginBottom: "1rem" }}>🔒 Admin — Not public</div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
         <h1 style={{ color: "var(--fg)", fontSize: "1.4rem", fontWeight: 400 }}>
-          {isNew
-            ? t(locale, "adminAddProduct")
-            : `${t(locale, "adminEdit")}: ${form.nameEn || form.nameAr}`}
+          {`${t(locale, "adminEdit")}: ${form.nameEn || form.nameAr}`}
         </h1>
         <button onClick={onCancel} style={outlineBtn}>{t(locale, "adminCancel")}</button>
       </div>
@@ -155,46 +152,70 @@ export default function FabricForm({ fabric, onCancel, onSaved }: Props) {
           <Field label="الوصف بالعربية" value={form.descriptionAr} onChange={(v) => set("descriptionAr", v)} multiline dir="rtl" />
         </Section>
 
-        {/* Price & Stock */}
-        <Section label="Price & Stock">
-          <Row>
-            <div>
-              <label style={labelStyle}>Price per metre</label>
-              <input type="number" min={0} step={0.01} value={form.pricePerMeter}
-                onChange={(e) => set("pricePerMeter", +e.target.value)} style={inputStyle} />
+        {/* Shop system link: price, stock, category and listing are read-only here */}
+        <Section label="From the shop system (read-only)">
+          {system ? (
+            <>
+              <Row>
+                <Info label="Shop fabric" value={`${system.name} (${system.sku})`} />
+                <Info label="Category" value={system.typeName || "Other"} />
+              </Row>
+              <Row>
+                <Info label="Price per metre" value={system.pricePerMeter > 0 ? `${system.pricePerMeter} EGP` : "Price on request"} />
+                <Info label="Available" value={`${system.availableMeters} m`} />
+              </Row>
+              <Info
+                label="On the website"
+                value={system.listed
+                  ? "Yes"
+                  : system.isArchived
+                    ? "No: archived in the shop system"
+                    : "No: turn on \"Show on website\" for this fabric in the shop system"}
+              />
+              <p style={{ color: "var(--fg-muted)", fontSize: "0.78rem" }}>
+                Change price, stock or category from the shop system. The website updates within seconds.
+              </p>
+            </>
+          ) : (
+            <p style={{ color: "#ffa040", fontSize: "0.85rem" }}>
+              Not linked to a shop fabric yet, so customers cannot see it. Pick the matching shop fabric below.
+            </p>
+          )}
+          <div>
+            <label style={labelStyle}>{system ? "Link to a different shop fabric" : "Link to a shop fabric"}</label>
+            <input type="search" placeholder="Search by name or code" value={linkSearch}
+              onChange={(e) => setLinkSearch(e.target.value)} style={{ ...inputStyle, marginBottom: "0.5rem" }} />
+            <div style={{ maxHeight: 180, overflowY: "auto", border: "1px solid var(--border)", borderRadius: "var(--radius-sm)" }}>
+              {candidates.filter((c) => c.id !== system?.id).map((c) => (
+                <div key={c.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", padding: "0.4rem 0.6rem", borderBottom: "1px solid var(--border)" }}>
+                  <span style={{ color: "var(--fg-body)", fontSize: "0.82rem" }}>
+                    {c.name} <span style={{ color: "var(--fg-muted)" }}>· {c.sku} · {c.availableMeters} m{c.linkedFabricId ? ` · linked to ${c.linkedFabricId}` : ""}</span>
+                  </span>
+                  <button type="button" disabled={linking} onClick={() => link(c.id)} style={goldBtnSmall}>Link</button>
+                </div>
+              ))}
+              {candidates.length === 0 && <p style={{ color: "var(--fg-muted)", fontSize: "0.8rem", padding: "0.5rem" }}>No shop fabrics found.</p>}
             </div>
-            <div>
-              <label style={labelStyle}>Stock in metres</label>
-              <input type="number" min={0} step={0.5} value={form.stockMeters}
-                onChange={(e) => set("stockMeters", +e.target.value)} style={inputStyle} />
-            </div>
-          </Row>
+            {system && (
+              <button type="button" disabled={linking} onClick={() => link(null)} style={{ ...outlineBtn, marginTop: "0.5rem", color: "#e55", borderColor: "#e55" }}>
+                Unlink
+              </button>
+            )}
+          </div>
         </Section>
 
-        {/* Category & Pattern */}
-        <Section label="Category & Pattern">
-          <Row>
-            <div>
-              <label style={labelStyle}>Category</label>
-              <select value={form.category} onChange={(e) => {
-                const c = CATEGORIES.find((x) => x.value === e.target.value)!;
-                set("category", c.value);
-                set("categoryLabel", { ar: c.ar, en: c.en });
-              }} style={inputStyle}>
-                {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.en}</option>)}
-              </select>
-            </div>
-            <div>
-              <label style={labelStyle}>Pattern</label>
-              <select value={form.pattern} onChange={(e) => {
-                const p = PATTERNS.find((x) => x.value === e.target.value)!;
-                set("pattern", p.value);
-                set("patternLabel", { ar: p.ar, en: p.en });
-              }} style={inputStyle}>
-                {PATTERNS.map((p) => <option key={p.value} value={p.value}>{p.en}</option>)}
-              </select>
-            </div>
-          </Row>
+        {/* Pattern */}
+        <Section label="Pattern">
+          <div>
+            <label style={labelStyle}>Pattern</label>
+            <select value={form.pattern} onChange={(e) => {
+              const p = PATTERNS.find((x) => x.value === e.target.value)!;
+              set("pattern", p.value);
+              set("patternLabel", { ar: p.ar, en: p.en });
+            }} style={inputStyle}>
+              {PATTERNS.map((p) => <option key={p.value} value={p.value}>{p.en}</option>)}
+            </select>
+          </div>
         </Section>
 
         {/* Color & Material */}
@@ -280,17 +301,6 @@ export default function FabricForm({ fabric, onCancel, onSaved }: Props) {
           </div>
         </Section>
 
-        {/* Visibility */}
-        <Section label="Visibility">
-          <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", cursor: "pointer" }}>
-            <input type="checkbox" checked={form.hidden} onChange={(e) => set("hidden", e.target.checked)}
-              style={{ accentColor: "var(--gold-light)" }} />
-            <span style={{ color: "var(--fg-body)", fontSize: "0.9rem" }}>
-              Hidden from customers (e.g. sold out or draft)
-            </span>
-          </label>
-        </Section>
-
         {error && <p style={{ color: "#e55" }}>{error}</p>}
 
         <div style={{ display: "flex", gap: "1rem", justifyContent: "flex-end" }}>
@@ -314,6 +324,15 @@ function Section({ label, children }: { label: string; children: React.ReactNode
     }}>
       <h3 style={{ color: "var(--fg-muted)", fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: "1rem" }}>{label}</h3>
       <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>{children}</div>
+    </div>
+  );
+}
+
+function Info({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <span style={labelStyle}>{label}</span>
+      <span style={{ color: "var(--fg-body)", fontSize: "0.9rem" }}>{value}</span>
     </div>
   );
 }
