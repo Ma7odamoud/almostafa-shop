@@ -1,0 +1,47 @@
+# Publishes the API to the MonsterASP.NET hosting account with Web Deploy.
+# Runs only when started by hand: GitHub → Actions → "Deploy backend (MonsterASP)" → Run workflow.
+# Needs four repository secrets (Settings → Secrets and variables → Actions), copied from the
+# MonsterASP panel → your site → Deploy → "WebDeploy" card:
+#   MONSTERASP_WEBSITE_NAME      e.g. site12345
+#   MONSTERASP_SERVER            e.g. https://site12345.siteasp.net:8172
+#   MONSTERASP_USERNAME
+#   MONSTERASP_PASSWORD
+# App settings (database connection, admin login, e-mail) are NOT here: they are set in the MonsterASP panel
+# as environment variables (Scripting → Environment variables). See docs/DEPLOYMENT.md, "MonsterASP.NET".
+name: Deploy backend (MonsterASP)
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      # Tests are not repeated here: the CI workflow runs the full suite on every push to the branch.
+      # Self-contained, so the site does not depend on which .NET runtime the host has installed.
+      - name: Publish
+        run: dotnet publish backend/src/AlMostafa.API -c Release -r win-x86 --self-contained true -o publish
+
+      # target-delete is off and the data folder is skipped, so uploaded fabric photos on the server are never removed.
+      - name: Deploy with Web Deploy
+        uses: rasmusbuchholdt/simply-web-deploy@2.1.0
+        with:
+          website-name: ${{ secrets.MONSTERASP_WEBSITE_NAME }}
+          server-computer-name: ${{ secrets.MONSTERASP_SERVER }}
+          server-username: ${{ secrets.MONSTERASP_USERNAME }}
+          server-password: ${{ secrets.MONSTERASP_PASSWORD }}
+          target-delete: "false"
+          skip-directory-path: \\data
