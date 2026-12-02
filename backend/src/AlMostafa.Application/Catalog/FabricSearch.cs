@@ -22,6 +22,6 @@ public sealed record FabricSearchCriteria
     public int Page { get; init; } = 1;
     public int PageSize { get; init; } = Common.Paging.DefaultPageSize;
 
-    /// <summary>When false (storefront), hidden fabrics are excluded.</summary>
+    /// <summary>When false (storefront), only fabrics the owner put on the website are included.</summary>
     public bool IncludeHidden { get; init; }
 }

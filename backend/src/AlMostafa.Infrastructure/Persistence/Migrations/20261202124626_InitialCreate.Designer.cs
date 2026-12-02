@@ -13,7 +13,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace AlMostafa.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261128215005_InitialCreate")]
+    [Migration("20261202124626_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -21,6 +21,7 @@ namespace AlMostafa.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
+                .HasDefaultSchema("web")
                 .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
@@ -37,15 +38,6 @@ namespace AlMostafa.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
 
-                    b.Property<bool>("Hidden")
-                        .HasColumnType("bit")
-                        .HasColumnName("hidden");
-
-                    b.Property<decimal>("PricePerMeter")
-                        .HasPrecision(12, 2)
-                        .HasColumnType("decimal(12,2)")
-                        .HasColumnName("price_per_meter");
-
                     b.Property<string>("SearchText")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -54,42 +46,13 @@ namespace AlMostafa.Infrastructure.Persistence.Migrations
                         .HasDefaultValue("")
                         .HasColumnName("search_text");
 
-                    b.Property<decimal>("StockMeters")
-                        .HasPrecision(12, 2)
-                        .HasColumnType("decimal(12,2)")
-                        .HasColumnName("stock_meters");
+                    b.Property<int?>("SystemFabricId")
+                        .HasColumnType("int")
+                        .HasColumnName("system_fabric_id");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
-
-                    b.ComplexProperty(typeof(Dictionary<string, object>), "Category", "AlMostafa.Domain.Catalog.Fabric.Category#FabricAttribute", b1 =>
-                        {
-                            b1.IsRequired();
-
-                            b1.Property<string>("Code")
-                                .IsRequired()
-                                .HasMaxLength(50)
-                                .HasColumnType("nvarchar(50)")
-                                .HasColumnName("category");
-
-                            b1.ComplexProperty(typeof(Dictionary<string, object>), "Label", "AlMostafa.Domain.Catalog.Fabric.Category#FabricAttribute.Label#LocalizedText", b2 =>
-                                {
-                                    b2.IsRequired();
-
-                                    b2.Property<string>("Ar")
-                                        .IsRequired()
-                                        .HasMaxLength(100)
-                                        .HasColumnType("nvarchar(100)")
-                                        .HasColumnName("category_label_ar");
-
-                                    b2.Property<string>("En")
-                                        .IsRequired()
-                                        .HasMaxLength(100)
-                                        .HasColumnType("nvarchar(100)")
-                                        .HasColumnName("category_label_en");
-                                });
-                        });
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Color", "AlMostafa.Domain.Catalog.Fabric.Color#FabricAttribute", b1 =>
                         {
@@ -283,7 +246,233 @@ namespace AlMostafa.Infrastructure.Persistence.Migrations
                     b.HasIndex("CreatedAt")
                         .HasDatabaseName("ix_fabrics_created_at");
 
-                    b.ToTable("fabrics", (string)null);
+                    b.HasIndex("SystemFabricId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_fabrics_system_fabric_id")
+                        .HasFilter("system_fabric_id IS NOT NULL");
+
+                    b.ToTable("fabrics", "web");
+                });
+
+            modelBuilder.Entity("AlMostafa.Domain.Catalog.SystemFabric", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<long>("AvailableCm")
+                        .HasColumnType("bigint")
+                        .HasColumnName("available_cm");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_archived");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("name");
+
+                    b.Property<long?>("SellPrice")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sell_price");
+
+                    b.Property<bool>("ShowOnWebsite")
+                        .HasColumnType("bit")
+                        .HasColumnName("show_on_website");
+
+                    b.Property<string>("Sku")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("sku");
+
+                    b.Property<int?>("TypeId")
+                        .HasColumnType("int")
+                        .HasColumnName("type_id");
+
+                    b.Property<string>("TypeName")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("type_name");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_system_fabrics");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("v_website_fabrics", "dbo");
+                });
+
+            modelBuilder.Entity("AlMostafa.Domain.Notifications.BackInStockRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("cancelled_at");
+
+                    b.Property<bool>("Consent")
+                        .HasColumnType("bit")
+                        .HasColumnName("consent");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("FabricId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("fabric_id");
+
+                    b.Property<DateTimeOffset?>("NotifiedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("notified_at");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("phone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("token");
+
+                    b.HasKey("Id")
+                        .HasName("pk_back_in_stock_requests");
+
+                    b.HasIndex("Token")
+                        .IsUnique()
+                        .HasDatabaseName("ix_back_in_stock_requests_token");
+
+                    b.HasIndex("FabricId", "Phone")
+                        .IsUnique()
+                        .HasDatabaseName("ix_back_in_stock_requests_fabric_id_phone")
+                        .HasFilter("status = 'Waiting'");
+
+                    b.HasIndex("Status", "FabricId")
+                        .HasDatabaseName("ix_back_in_stock_requests_status_fabric_id");
+
+                    b.ToTable("back_in_stock_requests", "web");
+                });
+
+            modelBuilder.Entity("AlMostafa.Domain.Notifications.NotificationSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Channel")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)")
+                        .HasColumnName("channel");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_notification_settings");
+
+                    b.ToTable("notification_settings", "web");
+                });
+
+            modelBuilder.Entity("AlMostafa.Domain.Notifications.OutboxMessage", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int")
+                        .HasColumnName("attempts");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)")
+                        .HasColumnName("body");
+
+                    b.Property<string>("Channel")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)")
+                        .HasColumnName("channel");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("last_error");
+
+                    b.Property<DateTimeOffset?>("NextAttemptAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("next_attempt_at");
+
+                    b.Property<string>("Recipient")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)")
+                        .HasColumnName("recipient");
+
+                    b.Property<Guid?>("RequestId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("request_id");
+
+                    b.Property<DateTimeOffset?>("SentAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("sent_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)")
+                        .HasColumnName("subject");
+
+                    b.Property<string>("TemplateParameters")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)")
+                        .HasColumnName("template_parameters");
+
+                    b.HasKey("Id")
+                        .HasName("pk_notifications_outbox");
+
+                    b.HasIndex("Status", "NextAttemptAt")
+                        .HasDatabaseName("ix_notifications_outbox_status_next_attempt_at");
+
+                    b.ToTable("notifications_outbox", "web");
                 });
 
             modelBuilder.Entity("AlMostafa.Domain.Ordering.Order", b =>
@@ -365,7 +554,7 @@ namespace AlMostafa.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ux_orders_idempotency_key")
                         .HasFilter("idempotency_key IS NOT NULL");
 
-                    b.ToTable("orders", (string)null);
+                    b.ToTable("orders", "web");
                 });
 
             modelBuilder.Entity("AlMostafa.Domain.Ordering.OrderItem", b =>
@@ -421,7 +610,7 @@ namespace AlMostafa.Infrastructure.Persistence.Migrations
                     b.HasIndex("OrderId")
                         .HasDatabaseName("ix_order_items_order_id");
 
-                    b.ToTable("order_items", (string)null);
+                    b.ToTable("order_items", "web");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
@@ -444,7 +633,7 @@ namespace AlMostafa.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_data_protection_keys");
 
-                    b.ToTable("data_protection_keys", (string)null);
+                    b.ToTable("data_protection_keys", "web");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -476,7 +665,7 @@ namespace AlMostafa.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("RoleNameIndex")
                         .HasFilter("[normalized_name] IS NOT NULL");
 
-                    b.ToTable("identity_roles", (string)null);
+                    b.ToTable("identity_roles", "web");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -507,7 +696,7 @@ namespace AlMostafa.Infrastructure.Persistence.Migrations
                     b.HasIndex("RoleId")
                         .HasDatabaseName("ix_identity_role_claims_role_id");
 
-                    b.ToTable("identity_role_claims", (string)null);
+                    b.ToTable("identity_role_claims", "web");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUser", b =>
@@ -588,7 +777,7 @@ namespace AlMostafa.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("UserNameIndex")
                         .HasFilter("[normalized_user_name] IS NOT NULL");
 
-                    b.ToTable("identity_users", (string)null);
+                    b.ToTable("identity_users", "web");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<string>", b =>
@@ -619,7 +808,7 @@ namespace AlMostafa.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId")
                         .HasDatabaseName("ix_identity_user_claims_user_id");
 
-                    b.ToTable("identity_user_claims", (string)null);
+                    b.ToTable("identity_user_claims", "web");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<string>", b =>
@@ -647,7 +836,7 @@ namespace AlMostafa.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId")
                         .HasDatabaseName("ix_identity_user_logins_user_id");
 
-                    b.ToTable("identity_user_logins", (string)null);
+                    b.ToTable("identity_user_logins", "web");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<string>", b =>
@@ -666,7 +855,7 @@ namespace AlMostafa.Infrastructure.Persistence.Migrations
                     b.HasIndex("RoleId")
                         .HasDatabaseName("ix_identity_user_roles_role_id");
 
-                    b.ToTable("identity_user_roles", (string)null);
+                    b.ToTable("identity_user_roles", "web");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<string>", b =>
@@ -690,7 +879,17 @@ namespace AlMostafa.Infrastructure.Persistence.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name")
                         .HasName("pk_identity_user_tokens");
 
-                    b.ToTable("identity_user_tokens", (string)null);
+                    b.ToTable("identity_user_tokens", "web");
+                });
+
+            modelBuilder.Entity("AlMostafa.Domain.Catalog.Fabric", b =>
+                {
+                    b.HasOne("AlMostafa.Domain.Catalog.SystemFabric", "System")
+                        .WithMany()
+                        .HasForeignKey("SystemFabricId")
+                        .HasConstraintName("fk_fabrics_system_fabrics_system_fabric_id");
+
+                    b.Navigation("System");
                 });
 
             modelBuilder.Entity("AlMostafa.Domain.Ordering.OrderItem", b =>

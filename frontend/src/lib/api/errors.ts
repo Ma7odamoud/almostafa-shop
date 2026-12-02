@@ -38,9 +38,22 @@ export function errorMessage(error: unknown, locale: "ar" | "en"): string {
       return ar ? "محاولات كثيرة. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى." : "Too many attempts. Please wait a moment and try again.";
     if (error.code === "invalid_credentials")
       return ar ? "بيانات الدخول غير صحيحة." : "Invalid credentials.";
+    const known = KNOWN_MESSAGES[error.code];
+    if (known && ar) return known;
     if (error.status >= 500)
       return ar ? "حدث خطأ غير متوقع. يرجى المحاولة لاحقاً." : "Something went wrong. Please try again later.";
     return error.message;
   }
   return ar ? "حدث خطأ غير متوقع." : "Something went wrong.";
 }
+
+/** Arabic wording for business errors; the English text comes from the server message. */
+const KNOWN_MESSAGES: Record<string, string> = {
+  fabric_sold_out: "أحد الأقمشة في السلة نفد. يرجى حذفه من السلة ثم المحاولة مرة أخرى.",
+  not_enough_stock: "الكمية المطلوبة من أحد الأقمشة أكبر من المتاح. يرجى تقليل الأمتار في السلة.",
+  consent_required: "يرجى الموافقة على استلام الرسالة.",
+  email_required: "يرجى كتابة بريدك الإلكتروني، فالتنبيه يُرسل بالبريد حالياً.",
+  invalid_email: "يرجى كتابة بريد إلكتروني صحيح.",
+  invalid_phone: "يرجى كتابة رقم موبايل صحيح.",
+  in_stock: "هذا القماش متوفر الآن ويمكنك طلبه.",
+};

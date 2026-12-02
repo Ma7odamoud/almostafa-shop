@@ -2,6 +2,8 @@ using AlMostafa.Application.Catalog;
 using AlMostafa.Application.Common;
 using AlMostafa.Application.Identity;
 using AlMostafa.Application.Media;
+using AlMostafa.Application.Notifications;
+using AlMostafa.Infrastructure.Notifications;
 using AlMostafa.Application.Ordering;
 using AlMostafa.Infrastructure.Identity;
 using AlMostafa.Infrastructure.Persistence;
@@ -27,12 +29,19 @@ public static class DependencyInjection
 
         services.AddSingleton<SlowQueryInterceptor>();
         services.AddDbContext<AppDbContext>((sp, options) => options
-            .UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure(3))
+            .UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure(3).MigrationsHistoryTable("__EFMigrationsHistory", AppDbContext.Schema))
             .UseSnakeCaseNamingConvention()
             .AddInterceptors(sp.GetRequiredService<SlowQueryInterceptor>()));
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<IFabricRepository, FabricRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<IBackInStockRepository, BackInStockRepository>();
+
+        services.Configure<NotificationOptions>(configuration.GetSection(NotificationOptions.SectionName));
+        services.AddHttpClient(WhatsAppSender.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(30));
+        services.AddScoped<INotificationSender, SmtpEmailSender>();
+        services.AddScoped<INotificationSender, WhatsAppSender>();
+        services.AddHostedService<WebsiteWorker>();
 
         services.AddIdentityCore<IdentityUser>(options =>
             {

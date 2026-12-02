@@ -8,22 +8,21 @@ public class FabricTests
     private static readonly DateTimeOffset Now = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     internal static FabricDetails Details(
-        string nameEn = "Navy Wool", string pattern = "plain", string category = "suit",
-        decimal price = 10, decimal stock = 0, IReadOnlyList<FabricPhoto>? photos = null, bool hidden = false) =>
-        new(new LocalizedText("صوف", nameEn), new LocalizedText("", ""), price, stock,
+        string nameEn = "Navy Wool", string pattern = "plain", IReadOnlyList<FabricPhoto>? photos = null) =>
+        new(new LocalizedText("صوف", nameEn), new LocalizedText("", ""),
             new FabricAttribute("Navy ", new LocalizedText("كحلي", "Navy")),
             new FabricAttribute("wool", new LocalizedText("صوف", "Wool")),
-            pattern, category, photos ?? [], hidden);
+            pattern, photos ?? []);
 
     [Fact]
-    public void Create_derives_pattern_and_category_labels_from_taxonomy()
+    public void Create_derives_pattern_labels_from_taxonomy()
     {
-        var fabric = Fabric.Create("fab-1", Details(pattern: "CHECKS", category: "coat"), Now);
+        var fabric = Fabric.Create("fab-1", Details(pattern: "CHECKS"), Now, systemFabricId: 7);
 
         Assert.Equal("checks", fabric.Pattern.Code);
         Assert.Equal("Checks", fabric.Pattern.Label.En);
-        Assert.Equal("معطف", fabric.Category.Label.Ar);
         Assert.Equal("navy", fabric.Color.Code); // codes are trimmed + lower-cased
+        Assert.Equal(7, fabric.SystemFabricId);
         Assert.Equal(Now, fabric.CreatedAt);
     }
 
@@ -36,28 +35,11 @@ public class FabricTests
         Assert.Equal("name_required", ex.Code);
     }
 
-    [Theory]
-    [InlineData("zigzag", "suit", "invalid_pattern")]
-    [InlineData("plain", "hat", "invalid_category")]
-    public void Create_rejects_unknown_taxonomy_codes(string pattern, string category, string code)
-    {
-        var ex = Assert.Throws<DomainException>(() => Fabric.Create("fab-1", Details(pattern: pattern, category: category), Now));
-        Assert.Equal(code, ex.Code);
-    }
-
-    [Theory]
-    [InlineData(-1, 0)]
-    [InlineData(0, -0.5)]
-    public void Create_rejects_negative_price_or_stock(decimal price, decimal stock)
-    {
-        Assert.Throws<DomainException>(() => Fabric.Create("fab-1", Details(price: price, stock: stock), Now));
-    }
-
     [Fact]
-    public void Zero_stock_is_allowed_because_it_means_made_to_order()
+    public void Create_rejects_unknown_patterns()
     {
-        var fabric = Fabric.Create("fab-1", Details(stock: 0), Now);
-        Assert.Equal(0, fabric.StockMeters);
+        var ex = Assert.Throws<DomainException>(() => Fabric.Create("fab-1", Details(pattern: "zigzag"), Now));
+        Assert.Equal("invalid_pattern", ex.Code);
     }
 
     [Fact]
@@ -69,13 +51,40 @@ public class FabricTests
     }
 
     [Fact]
-    public void SetVisibility_updates_hidden_flag_and_timestamp()
+    public void LinkTo_links_and_unlinks_a_shop_fabric()
     {
         var fabric = Fabric.Create("fab-1", Details(), Now);
-        fabric.SetVisibility(true, Now.AddHours(1));
-
-        Assert.True(fabric.Hidden);
+        fabric.LinkTo(12, Now.AddHours(1));
+        Assert.Equal(12, fabric.SystemFabricId);
         Assert.Equal(Now.AddHours(1), fabric.UpdatedAt);
+        fabric.LinkTo(null, Now.AddHours(2));
+        Assert.Null(fabric.SystemFabricId);
+        Assert.Throws<DomainException>(() => fabric.LinkTo(0, Now));
+    }
+
+    [Theory]
+    [InlineData(1500, "available", null)]
+    [InlineData(1000, "available", null)]
+    [InlineData(999, "available", 9.99)]
+    [InlineData(50, "available", 0.5)]
+    [InlineData(0, "sold_out", null)]
+    public void Customers_see_remaining_meters_only_below_ten(long availableCm, string status, double? remaining)
+    {
+        Assert.Equal(status, StockDisplay.Status(availableCm));
+        Assert.Equal(remaining is null ? null : (decimal)remaining.Value, StockDisplay.Remaining(availableCm));
+    }
+
+    [Fact]
+    public void A_shop_fabric_is_listed_only_when_shown_and_not_archived_and_prices_are_in_pounds()
+    {
+        Assert.True(new SystemFabric(1, "S", "n", 3, "صوف", 12550, 100, true, false).IsListed);
+        Assert.False(new SystemFabric(1, "S", "n", 3, "صوف", 12550, 100, false, false).IsListed);
+        Assert.False(new SystemFabric(1, "S", "n", 3, "صوف", 12550, 100, true, true).IsListed);
+        var s = new SystemFabric(1, "S", "n", 3, "صوف", 12550, 100, true, false);
+        Assert.Equal(125.5m, s.PricePerMeter);
+        Assert.Equal("type-3", s.Category.Code);
+        Assert.Equal(0m, new SystemFabric(2, "S", "n", null, null, null, 0, true, false).PricePerMeter);
+        Assert.Equal("other", new SystemFabric(2, "S", "n", null, null, null, 0, true, false).Category.Code);
     }
 
     [Theory]

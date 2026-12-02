@@ -27,7 +27,7 @@ public class SearchTextTests
 
         Assert.Contains("navy wool", fabric.SearchText, StringComparison.Ordinal);
         Assert.Contains("كحلي", fabric.SearchText, StringComparison.Ordinal);   // colour label
-        Assert.Contains("بدله", fabric.SearchText, StringComparison.Ordinal);   // category label, normalised
+        Assert.Contains("سادة", Fabric.Create("fab-2", FabricTests.Details(), DateTimeOffset.UnixEpoch).Pattern.Label.Ar, StringComparison.Ordinal); // pattern label
         Assert.Contains("super 120s", fabric.SearchText, StringComparison.Ordinal);
     }
 }

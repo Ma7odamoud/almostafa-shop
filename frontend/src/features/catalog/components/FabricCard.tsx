@@ -5,6 +5,7 @@ import { useLang } from "@/lib/preferences/preferences";
 import { t } from "@/lib/i18n";
 import { formatPrice } from "@/lib/format";
 import type { FabricSummary } from "@/features/catalog/types";
+import { isSoldOut, stockLabel } from "@/features/catalog/stock";
 import { handleImageError, responsiveImage } from "@/lib/images";
 
 const PLACEHOLDER = "/demo/fabric-draped-placeholder.svg";
@@ -105,6 +106,27 @@ export default function FabricCard({ fabric, priority = false, sizes = DEFAULT_S
           >
             {locale === "ar" ? fabric.categoryLabel.ar : fabric.categoryLabel.en}
           </span>
+
+          {/* Stock: "sold out", or the remaining metres when under 10 m */}
+          {(isSoldOut(fabric) || fabric.remainingMeters != null) && (
+            <span
+              style={{
+                position: "absolute",
+                bottom: 10,
+                right: locale === "ar" ? 10 : "auto",
+                left: locale === "ar" ? "auto" : 10,
+                background: isSoldOut(fabric) ? "#b03a3a" : "var(--bg)",
+                color: isSoldOut(fabric) ? "#fff" : "#c76a00",
+                fontSize: "0.7rem",
+                fontWeight: 600,
+                padding: "3px 8px",
+                borderRadius: "2px",
+                opacity: 0.95,
+              }}
+            >
+              {stockLabel(fabric, locale)}
+            </span>
+          )}
         </div>
 
         {/* Clean Editorial Info */}

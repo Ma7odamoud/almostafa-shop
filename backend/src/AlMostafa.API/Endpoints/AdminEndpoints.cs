@@ -2,6 +2,7 @@ using AlMostafa.API.Common;
 using AlMostafa.Application.Catalog;
 using AlMostafa.Application.Common;
 using AlMostafa.Application.Media;
+using AlMostafa.Application.Notifications;
 using AlMostafa.Application.Ordering;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -21,40 +22,35 @@ internal static class AdminEndpoints
         MapFabrics(admin.MapGroup("/fabrics").WithTags("Admin: Catalog"));
         MapOrders(admin.MapGroup("/orders").WithTags("Admin: Ordering"));
         MapUploads(admin.MapGroup("/uploads").WithTags("Admin: Media"));
+        MapNotifications(admin);
         return api;
     }
 
     private static void MapFabrics(RouteGroupBuilder group)
     {
-        group.MapGet("/", async Task<Ok<PagedResult<FabricDto>>> ([AsParameters] FabricListQuery query, FabricManagementService fabrics, CancellationToken ct) =>
+        group.MapGet("/", async Task<Ok<PagedResult<AdminFabricDto>>> ([AsParameters] FabricListQuery query, FabricManagementService fabrics, CancellationToken ct) =>
                 TypedResults.Ok(await fabrics.ListAsync(query.ToCriteria(), ct)))
             .WithName("AdminListFabrics")
-            .WithSummary("List all fabrics, including hidden ones.");
+            .WithSummary("List all website fabrics with their shop fabric (price, available metres, listing), including ones not on the website.");
 
-        group.MapGet("/{id}", async Task<Ok<FabricDto>> (string id, FabricManagementService fabrics, CancellationToken ct) =>
+        group.MapGet("/{id}", async Task<Ok<AdminFabricDto>> (string id, FabricManagementService fabrics, CancellationToken ct) =>
                 TypedResults.Ok(await fabrics.GetAsync(id, ct)))
             .WithName("AdminGetFabric")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        group.MapPost("/", async Task<Created<FabricDto>> (UpsertFabricRequest request, FabricManagementService fabrics, CancellationToken ct) =>
-            {
-                var created = await fabrics.CreateAsync(request, ct);
-                return TypedResults.Created($"/api/v1/admin/fabrics/{created.Id}", created);
-            })
-            .WithName("AdminCreateFabric")
-            .ProducesValidationProblem();
-
-        group.MapPut("/{id}", async Task<Ok<FabricDto>> (string id, UpsertFabricRequest request, FabricManagementService fabrics, CancellationToken ct) =>
+        group.MapPut("/{id}/display", async Task<Ok<AdminFabricDto>> (string id, UpdateFabricDisplayRequest request, FabricManagementService fabrics, CancellationToken ct) =>
                 TypedResults.Ok(await fabrics.UpdateAsync(id, request, ct)))
-            .WithName("AdminUpdateFabric")
+            .WithName("AdminUpdateFabricDisplay")
+            .WithSummary("Edit what the website owns: photos, display names, description, colour, material, pattern, specifications.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        group.MapPatch("/{id}/visibility", async Task<Ok<FabricDto>> (string id, SetFabricVisibilityRequest request, FabricManagementService fabrics, CancellationToken ct) =>
-                TypedResults.Ok(await fabrics.SetVisibilityAsync(id, request.Hidden, ct)))
-            .WithName("AdminSetFabricVisibility")
-            .WithSummary("Show or hide a fabric from customers.")
-            .ProducesProblem(StatusCodes.Status404NotFound);
+        group.MapPut("/{id}/link", async Task<Ok<AdminFabricDto>> (string id, LinkFabricRequest request, FabricManagementService fabrics, CancellationToken ct) =>
+                TypedResults.Ok(await fabrics.LinkAsync(id, request.SystemFabricId, ct)))
+            .WithName("AdminLinkFabric")
+            .WithSummary("Link a website fabric to a shop fabric (null unlinks it).")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapDelete("/{id}", async Task<NoContent> (string id, FabricManagementService fabrics, CancellationToken ct) =>
             {
@@ -62,7 +58,36 @@ internal static class AdminEndpoints
                 return TypedResults.NoContent();
             })
             .WithName("AdminDeleteFabric")
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .WithSummary("Delete a website fabric that is not on the website (e.g. an old one with no shop fabric).")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+    }
+
+    private static void MapNotifications(RouteGroupBuilder admin)
+    {
+        admin.MapGet("/system-fabrics", async Task<Ok<IReadOnlyList<SystemFabricDto>>> (FabricManagementService fabrics, CancellationToken ct, [FromQuery(Name = "search")] string? search) =>
+                TypedResults.Ok(await fabrics.ListSystemFabricsAsync(search, ct)))
+            .WithTags("Admin: Catalog")
+            .WithName("AdminListSystemFabrics")
+            .WithSummary("Shop fabrics (not archived) with the website fabric linked to each, for linking.");
+
+        admin.MapGet("/back-in-stock", async Task<Ok<IReadOnlyList<BackInStockFabricDto>>> (BackInStockService service, CancellationToken ct) =>
+                TypedResults.Ok(await service.ListWaitingAsync(ct)))
+            .WithTags("Admin: Notifications")
+            .WithName("AdminListBackInStock")
+            .WithSummary("Customers waiting for each fabric, with a ready WhatsApp link.");
+
+        admin.MapGet("/notification-settings", async Task<Ok<NotificationSettingsDto>> (BackInStockService service, CancellationToken ct) =>
+                TypedResults.Ok(await service.GetSettingsAsync(ct)))
+            .WithTags("Admin: Notifications")
+            .WithName("AdminGetNotificationSettings");
+
+        admin.MapPut("/notification-settings", async Task<Ok<NotificationSettingsDto>> (SetNotificationSettingsRequest request, BackInStockService service, CancellationToken ct) =>
+                TypedResults.Ok(await service.SetChannelAsync(request.Channel, ct)))
+            .WithTags("Admin: Notifications")
+            .WithName("AdminSetNotificationSettings")
+            .WithSummary("Send back-in-stock messages by e-mail or WhatsApp.")
+            .ProducesProblem(StatusCodes.Status400BadRequest);
     }
 
     private static void MapOrders(RouteGroupBuilder group)
