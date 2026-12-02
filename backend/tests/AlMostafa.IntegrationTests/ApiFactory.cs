@@ -1,9 +1,13 @@
+using AlMostafa.Application.Notifications;
+using AlMostafa.Domain.Notifications;
 using AlMostafa.Infrastructure.Persistence;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace AlMostafa.IntegrationTests;
 
@@ -35,6 +39,9 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Database", ConnectionString);
         builder.UseSetting("Database:MigrateOnStartup", "true");
+        builder.UseSetting("Database:CreateSystemStandIn", "true");
+        builder.UseSetting("Notifications:IntervalSeconds", "0"); // tests run the background steps themselves
+        builder.UseSetting("Notifications:PublicSiteUrl", "https://shop.test");
         builder.UseSetting("Admin:Email", AdminEmail);
         builder.UseSetting("Admin:Password", AdminPassword);
         builder.UseSetting("LegacyImport:DataPath", legacy);
@@ -45,7 +52,20 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("RateLimiting:OrdersPerMinute", "100000");
         builder.UseSetting("RateLimiting:LoginPerMinute", LoginPerMinute.ToString(System.Globalization.CultureInfo.InvariantCulture));
         builder.UseSetting("Serilog:MinimumLevel:Default", "Warning");
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<INotificationSender>();
+            services.AddSingleton(Sent);
+            services.AddScoped<INotificationSender>(_ => new FakeSender(NotificationChannel.Email, Sent, () => EmailConfigured));
+            services.AddScoped<INotificationSender>(_ => new FakeSender(NotificationChannel.WhatsApp, Sent, () => WhatsAppConfigured));
+        });
     }
+
+    /// <summary>Messages "sent" by the fake e-mail and WhatsApp senders.</summary>
+    public SentMessages Sent { get; } = new();
+
+    public bool EmailConfigured { get; set; } = true;
+    public bool WhatsAppConfigured { get; set; }
 
     public async Task<T> WithDbAsync<T>(Func<AppDbContext, Task<T>> action)
     {
@@ -78,4 +98,31 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 public sealed class StrictLoginLimitFactory : ApiFactory
 {
     protected override int LoginPerMinute => 2;
+}
+
+public sealed class SentMessages
+{
+    private readonly List<OutboxMessage> _items = [];
+
+    public void Add(OutboxMessage m)
+    {
+        lock (_items) _items.Add(m);
+    }
+
+    public IReadOnlyList<OutboxMessage> All
+    {
+        get { lock (_items) return [.. _items]; }
+    }
+}
+
+internal sealed class FakeSender(NotificationChannel channel, SentMessages sent, Func<bool> configured) : INotificationSender
+{
+    public NotificationChannel Channel => channel;
+    public bool IsConfigured => configured();
+
+    public Task SendAsync(OutboxMessage message, CancellationToken cancellationToken)
+    {
+        sent.Add(message);
+        return Task.CompletedTask;
+    }
 }

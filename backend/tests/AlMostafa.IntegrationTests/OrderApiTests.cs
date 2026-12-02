@@ -11,8 +11,7 @@ public class OrderApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var ct = TestContext.Current.CancellationToken;
         var admin = await factory.CreateAdminClientAsync();
-        var fabric = await (await admin.PostAsJsonAsync("/api/v1/admin/fabrics", TestHelpers.NewFabric(price: 40m), ct)).JsonAsync();
-        var id = fabric.GetProperty("id").GetString();
+        var id = await factory.PresentedFabricAsync(admin, "Integration Silk", price: 40m);
 
         var response = await factory.CreateClient().PostAsJsonAsync("/api/v1/orders", new
         {
@@ -39,20 +38,43 @@ public class OrderApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Hidden_or_unknown_fabrics_cannot_be_ordered()
+    public async Task Fabrics_not_on_the_website_or_unknown_cannot_be_ordered()
     {
         var ct = TestContext.Current.CancellationToken;
-        var admin = await factory.CreateAdminClientAsync();
-        var hidden = await (await admin.PostAsJsonAsync("/api/v1/admin/fabrics", TestHelpers.NewFabric(hidden: true), ct)).JsonAsync();
+        var hidden = await factory.ListedFabricAsync("Taken off the website");
+        await factory.SetShopFabricAsync(Shop.ShopId(hidden), show: false);
 
         var response = await factory.CreateClient().PostAsJsonAsync("/api/v1/orders", new
         {
-            items = new[] { new { fabricId = hidden.GetProperty("id").GetString()!, meters = 1m }, new { fabricId = "nope", meters = 1m } },
+            items = new[] { new { fabricId = hidden, meters = 1m }, new { fabricId = "nope", meters = 1m } },
             name = "A", phone = "01012345678", governorate = "giza", area = "Dokki", address = "B", paymentMethod = "card",
         }, ct);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Equal("fabric_unavailable", (await response.JsonAsync()).GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Sold_out_fabrics_and_more_meters_than_available_are_refused()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var id = await factory.ListedFabricAsync("Almost gone", meters: 3m);
+        object Order(decimal meters) => new
+        {
+            items = new[] { new { fabricId = id, meters } },
+            name = "A", phone = "01012345678", governorate = "giza", area = "Dokki", address = "B", paymentMethod = "card",
+        };
+
+        var tooMuch = await factory.CreateClient().PostAsJsonAsync("/api/v1/orders", Order(3.5m), ct);
+        Assert.Equal(HttpStatusCode.Conflict, tooMuch.StatusCode);
+        var problem = await tooMuch.JsonAsync();
+        Assert.Equal("not_enough_stock", problem.GetProperty("code").GetString());
+        Assert.Contains("3 m", problem.GetProperty("detail").GetString(), StringComparison.Ordinal);
+
+        await factory.SetShopFabricAsync(Shop.ShopId(id), meters: 0m); // sold in the shop
+        var soldOut = await factory.CreateClient().PostAsJsonAsync("/api/v1/orders", Order(1m), ct);
+        Assert.Equal(HttpStatusCode.Conflict, soldOut.StatusCode);
+        Assert.Equal("fabric_sold_out", (await soldOut.JsonAsync()).GetProperty("code").GetString());
     }
 
     [Fact]

@@ -314,6 +314,117 @@
         }
       }
     },
+    "/api/v1/fabrics/{id}/notify-me": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Ask for one message when a sold-out fabric is available again (Egyptian mobile; e-mail required while messages go by e-mail).",
+        "operationId": "NotifyMeWhenBack",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotifyMeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotifyMeResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notify/unsubscribe": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Cancel a back-in-stock request with the token from the message link.",
+        "operationId": "UnsubscribeBackInStock",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsubscribeResultDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "tags": [
@@ -439,7 +550,7 @@
         "tags": [
           "Admin: Catalog"
         ],
-        "summary": "List all fabrics, including hidden ones.",
+        "summary": "List all website fabrics with their shop fabric (price, available metres, listing), including ones not on the website.",
         "operationId": "AdminListFabrics",
         "parameters": [
           {
@@ -539,65 +650,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PagedResultOfFabricDto"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "Admin: Catalog"
-        ],
-        "operationId": "AdminCreateFabric",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpsertFabricRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FabricDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                  "$ref": "#/components/schemas/PagedResultOfAdminFabricDto"
                 }
               }
             }
@@ -647,85 +700,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FabricDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "Admin: Catalog"
-        ],
-        "operationId": "AdminUpdateFabric",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpsertFabricRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FabricDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                  "$ref": "#/components/schemas/AdminFabricDto"
                 }
               }
             }
@@ -746,6 +721,7 @@
         "tags": [
           "Admin: Catalog"
         ],
+        "summary": "Delete a website fabric that is not on the website (e.g. an old one with no shop fabric).",
         "operationId": "AdminDeleteFabric",
         "parameters": [
           {
@@ -790,17 +766,27 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
     },
-    "/api/v1/admin/fabrics/{id}/visibility": {
-      "patch": {
+    "/api/v1/admin/fabrics/{id}/display": {
+      "put": {
         "tags": [
           "Admin: Catalog"
         ],
-        "summary": "Show or hide a fabric from customers.",
-        "operationId": "AdminSetFabricVisibility",
+        "summary": "Edit what the website owns: photos, display names, description, colour, material, pattern, specifications.",
+        "operationId": "AdminUpdateFabricDisplay",
         "parameters": [
           {
             "name": "id",
@@ -815,7 +801,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SetFabricVisibilityRequest"
+                "$ref": "#/components/schemas/UpdateFabricDisplayRequest"
               }
             }
           },
@@ -847,13 +833,104 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/FabricDto"
+                  "$ref": "#/components/schemas/AdminFabricDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
                 }
               }
             }
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/fabrics/{id}/link": {
+      "put": {
+        "tags": [
+          "Admin: Catalog"
+        ],
+        "summary": "Link a website fabric to a shop fabric (null unlinks it).",
+        "operationId": "AdminLinkFabric",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkFabricRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminFabricDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1002,10 +1079,363 @@
           }
         }
       }
+    },
+    "/api/v1/admin/system-fabrics": {
+      "get": {
+        "tags": [
+          "Admin: Catalog"
+        ],
+        "summary": "Shop fabrics (not archived) with the website fabric linked to each, for linking.",
+        "operationId": "AdminListSystemFabrics",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SystemFabricDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/back-in-stock": {
+      "get": {
+        "tags": [
+          "Admin: Notifications"
+        ],
+        "summary": "Customers waiting for each fabric, with a ready WhatsApp link.",
+        "operationId": "AdminListBackInStock",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BackInStockFabricDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/notification-settings": {
+      "get": {
+        "tags": [
+          "Admin: Notifications"
+        ],
+        "operationId": "AdminGetNotificationSettings",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin: Notifications"
+        ],
+        "summary": "Send back-in-stock messages by e-mail or WhatsApp.",
+        "operationId": "AdminSetNotificationSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetNotificationSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationSettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AdminFabricDto": {
+        "required": [
+          "id",
+          "nameAr",
+          "nameEn",
+          "descriptionAr",
+          "descriptionEn",
+          "color",
+          "colorLabel",
+          "material",
+          "materialLabel",
+          "pattern",
+          "patternLabel",
+          "photos",
+          "updatedAt",
+          "compositionAr",
+          "compositionEn",
+          "widthCm",
+          "weightGsm",
+          "season",
+          "careAr",
+          "careEn",
+          "system",
+          "listed",
+          "waitingForStock"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "descriptionAr": {
+            "type": "string"
+          },
+          "descriptionEn": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "colorLabel": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "material": {
+            "type": "string"
+          },
+          "materialLabel": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "pattern": {
+            "type": "string"
+          },
+          "patternLabel": {
+            "$ref": "#/components/schemas/LocalizedTextDto"
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricPhotoDto"
+            }
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "compositionAr": {
+            "type": "string"
+          },
+          "compositionEn": {
+            "type": "string"
+          },
+          "widthCm": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "weightGsm": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "season": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "careAr": {
+            "type": "string"
+          },
+          "careEn": {
+            "type": "string"
+          },
+          "system": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SystemFabricDto"
+              }
+            ]
+          },
+          "listed": {
+            "type": "boolean"
+          },
+          "waitingForStock": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "BackInStockFabricDto": {
+        "required": [
+          "fabricId",
+          "nameAr",
+          "nameEn",
+          "availableMeters",
+          "listed",
+          "customers"
+        ],
+        "type": "object",
+        "properties": {
+          "fabricId": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "availableMeters": {
+            "type": "number",
+            "format": "double"
+          },
+          "listed": {
+            "type": "boolean"
+          },
+          "customers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WaitingCustomerDto"
+            }
+          }
+        }
+      },
       "CheckoutChoiceDto": {
         "required": [
           "value",
@@ -1087,7 +1517,8 @@
           "descriptionAr",
           "descriptionEn",
           "pricePerMeter",
-          "stockMeters",
+          "availability",
+          "remainingMeters",
           "color",
           "colorLabel",
           "material",
@@ -1097,7 +1528,6 @@
           "category",
           "categoryLabel",
           "photos",
-          "hidden",
           "updatedAt",
           "compositionAr",
           "compositionEn",
@@ -1129,8 +1559,14 @@
             "type": "number",
             "format": "double"
           },
-          "stockMeters": {
-            "type": "number",
+          "availability": {
+            "type": "string"
+          },
+          "remainingMeters": {
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "color": {
@@ -1162,9 +1598,6 @@
             "items": {
               "$ref": "#/components/schemas/FabricPhotoDto"
             }
-          },
-          "hidden": {
-            "type": "boolean"
           },
           "updatedAt": {
             "type": "string",
@@ -1270,7 +1703,8 @@
           "nameAr",
           "nameEn",
           "pricePerMeter",
-          "stockMeters",
+          "availability",
+          "remainingMeters",
           "color",
           "colorLabel",
           "material",
@@ -1296,8 +1730,14 @@
             "type": "number",
             "format": "double"
           },
-          "stockMeters": {
-            "type": "number",
+          "availability": {
+            "type": "string"
+          },
+          "remainingMeters": {
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "color": {
@@ -1400,6 +1840,21 @@
         "type": "string",
         "format": "binary"
       },
+      "LinkFabricRequest": {
+        "required": [
+          "systemFabricId"
+        ],
+        "type": "object",
+        "properties": {
+          "systemFabricId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "LocalizedTextDto": {
         "required": [
           "ar",
@@ -1433,6 +1888,65 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "NotificationSettingsDto": {
+        "required": [
+          "channel",
+          "emailConfigured",
+          "whatsAppConfigured"
+        ],
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string"
+          },
+          "emailConfigured": {
+            "type": "boolean"
+          },
+          "whatsAppConfigured": {
+            "type": "boolean"
+          }
+        }
+      },
+      "NotifyMeRequest": {
+        "required": [
+          "phone",
+          "email",
+          "consent"
+        ],
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "consent": {
+            "type": "boolean"
+          }
+        }
+      },
+      "NotifyMeResultDto": {
+        "required": [
+          "channel",
+          "alreadyWaiting"
+        ],
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string"
+          },
+          "alreadyWaiting": {
+            "type": "boolean"
           }
         }
       },
@@ -1565,7 +2079,7 @@
           }
         }
       },
-      "PagedResultOfFabricDto": {
+      "PagedResultOfAdminFabricDto": {
         "required": [
           "items",
           "page",
@@ -1577,7 +2091,7 @@
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/FabricDto"
+              "$ref": "#/components/schemas/AdminFabricDto"
             }
           },
           "page": {
@@ -1782,44 +2296,103 @@
           }
         }
       },
-      "SetFabricVisibilityRequest": {
+      "SetNotificationSettingsRequest": {
         "required": [
-          "hidden"
+          "channel"
         ],
         "type": "object",
         "properties": {
-          "hidden": {
-            "type": "boolean"
+          "channel": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
-      "UploadResultDto": {
+      "SystemFabricDto": {
         "required": [
-          "url"
+          "id",
+          "sku",
+          "name",
+          "typeName",
+          "pricePerMeter",
+          "availableMeters",
+          "showOnWebsite",
+          "isArchived",
+          "listed",
+          "linkedFabricId"
         ],
         "type": "object",
         "properties": {
-          "url": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sku": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "typeName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pricePerMeter": {
+            "type": "number",
+            "format": "double"
+          },
+          "availableMeters": {
+            "type": "number",
+            "format": "double"
+          },
+          "showOnWebsite": {
+            "type": "boolean"
+          },
+          "isArchived": {
+            "type": "boolean"
+          },
+          "listed": {
+            "type": "boolean"
+          },
+          "linkedFabricId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "UnsubscribeResultDto": {
+        "required": [
+          "fabricNameAr",
+          "fabricNameEn"
+        ],
+        "type": "object",
+        "properties": {
+          "fabricNameAr": {
+            "type": "string"
+          },
+          "fabricNameEn": {
             "type": "string"
           }
         }
       },
-      "UpsertFabricRequest": {
+      "UpdateFabricDisplayRequest": {
         "required": [
           "nameAr",
           "nameEn",
           "descriptionAr",
           "descriptionEn",
-          "pricePerMeter",
-          "stockMeters",
           "color",
           "colorLabel",
           "material",
           "materialLabel",
           "pattern",
-          "category",
-          "photos",
-          "hidden"
+          "photos"
         ],
         "type": "object",
         "properties": {
@@ -1846,14 +2419,6 @@
               "null",
               "string"
             ]
-          },
-          "pricePerMeter": {
-            "type": "number",
-            "format": "double"
-          },
-          "stockMeters": {
-            "type": "number",
-            "format": "double"
           },
           "color": {
             "type": [
@@ -1893,12 +2458,6 @@
               "string"
             ]
           },
-          "category": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
           "photos": {
             "type": [
               "null",
@@ -1907,9 +2466,6 @@
             "items": {
               "$ref": "#/components/schemas/FabricPhotoDto"
             }
-          },
-          "hidden": {
-            "type": "boolean"
           },
           "compositionAr": {
             "type": [
@@ -1956,6 +2512,49 @@
             ]
           }
         }
+      },
+      "UploadResultDto": {
+        "required": [
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "WaitingCustomerDto": {
+        "required": [
+          "id",
+          "phone",
+          "email",
+          "createdAt",
+          "whatsAppLink"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "whatsAppLink": {
+            "type": "string"
+          }
+        }
       }
     }
   },
@@ -1965,6 +2564,9 @@
     },
     {
       "name": "Ordering"
+    },
+    {
+      "name": "Notifications"
     },
     {
       "name": "Authentication"
@@ -1977,6 +2579,9 @@
     },
     {
       "name": "Admin: Media"
+    },
+    {
+      "name": "Admin: Notifications"
     }
   ]
 }

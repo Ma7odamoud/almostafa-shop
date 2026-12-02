@@ -9,10 +9,13 @@ namespace AlMostafa.Infrastructure.Persistence.Repositories;
 internal sealed class FabricRepository(AppDbContext db) : IFabricRepository
 {
     public Task<Fabric?> FindAsync(string id, CancellationToken cancellationToken) =>
-        db.Fabrics.FirstOrDefaultAsync(f => f.Id == id, cancellationToken);
+        db.Fabrics.Include(f => f.System).FirstOrDefaultAsync(f => f.Id == id, cancellationToken);
 
     public async Task<IReadOnlyList<Fabric>> FindManyAsync(IReadOnlyCollection<string> ids, CancellationToken cancellationToken) =>
-        await db.Fabrics.Where(f => ids.Contains(f.Id)).ToListAsync(cancellationToken);
+        await db.Fabrics.Include(f => f.System).Where(f => ids.Contains(f.Id)).ToListAsync(cancellationToken);
+
+    public Task<Fabric?> FindBySystemIdAsync(int systemFabricId, CancellationToken cancellationToken) =>
+        db.Fabrics.Include(f => f.System).FirstOrDefaultAsync(f => f.SystemFabricId == systemFabricId, cancellationToken);
 
     public Task<bool> ExistsAsync(string id, CancellationToken cancellationToken) =>
         db.Fabrics.AnyAsync(f => f.Id == id, cancellationToken);
@@ -24,7 +27,7 @@ internal sealed class FabricRepository(AppDbContext db) : IFabricRepository
     public async Task<(IReadOnlyList<Fabric> Items, int TotalCount)> SearchAsync(
         FabricSearchCriteria c, CancellationToken cancellationToken)
     {
-        var query = Filter(db.Fabrics.AsNoTracking(), c);
+        var query = Filter(db.Fabrics.AsNoTracking().Include(f => f.System), c);
         var total = await query.CountAsync(cancellationToken);
         var items = await Sort(query, c.Sort).Skip((c.Page - 1) * c.PageSize).Take(c.PageSize).ToListAsync(cancellationToken);
         return (items, total);
@@ -42,12 +45,12 @@ internal sealed class FabricRepository(AppDbContext db) : IFabricRepository
 
     public async Task<IReadOnlyList<FabricSummaryDto>> FindSimilarAsync(Fabric fabric, int limit, CancellationToken cancellationToken)
     {
-        var (category, material, color, pattern) = (fabric.Category.Code, fabric.Material.Code, fabric.Color.Code, fabric.Pattern.Code);
-        var query = db.Fabrics.AsNoTracking()
-            .Where(f => !f.Hidden && f.Id != fabric.Id)
-            // Only candidates sharing at least the garment category or the material are worth ranking.
-            .Where(f => f.Category.Code == category || f.Material.Code == material)
-            .OrderByDescending(f => f.Category.Code == category)
+        var (typeId, material, color, pattern) = (fabric.System?.TypeId, fabric.Material.Code, fabric.Color.Code, fabric.Pattern.Code);
+        var query = Listed(db.Fabrics.AsNoTracking())
+            .Where(f => f.Id != fabric.Id)
+            // Only candidates sharing at least the category (shop fabric type) or the material are worth ranking.
+            .Where(f => (typeId != null && f.System!.TypeId == typeId) || f.Material.Code == material)
+            .OrderByDescending(f => typeId != null && f.System!.TypeId == typeId)
             .ThenByDescending(f => f.Material.Code == material)
             .ThenByDescending(f => f.Color.Code == color)
             .ThenByDescending(f => f.Pattern.Code == pattern)
@@ -57,11 +60,40 @@ internal sealed class FabricRepository(AppDbContext db) : IFabricRepository
         return [.. rows.Select(r => r.ToDto())];
     }
 
+    public async Task<IReadOnlyList<(SystemFabric Fabric, string? LinkedFabricId)>> ListSystemFabricsAsync(string? search, CancellationToken cancellationToken)
+    {
+        var query = db.SystemFabrics.AsNoTracking().Where(s => !s.IsArchived);
+        if (search is { Length: > 0 })
+        {
+            var pattern = "%" + EscapeLike(search) + "%";
+            query = query.Where(s => EF.Functions.Like(s.Name, pattern, "\\") || EF.Functions.Like(s.Sku, pattern, "\\"));
+        }
+        var rows = await query
+            .OrderBy(s => s.Name)
+            .Take(500)
+            .Select(s => new { Fabric = s, Linked = db.Fabrics.Where(f => f.SystemFabricId == s.Id).Select(f => f.Id).FirstOrDefault() })
+            .ToListAsync(cancellationToken);
+        return [.. rows.Select(r => (r.Fabric, r.Linked))];
+    }
+
+    public Task<SystemFabric?> FindSystemFabricAsync(int id, CancellationToken cancellationToken) =>
+        db.SystemFabrics.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id && !s.IsArchived, cancellationToken);
+
+    public async Task<IReadOnlyList<SystemFabric>> ListListedWithoutPresentationAsync(CancellationToken cancellationToken) =>
+        await db.SystemFabrics.AsNoTracking()
+            .Where(s => s.ShowOnWebsite && !s.IsArchived && !db.Fabrics.Any(f => f.SystemFabricId == s.Id))
+            .OrderBy(s => s.Id)
+            .Take(200)
+            .ToListAsync(cancellationToken);
+
+    /// <summary>On the website: linked to a shop fabric the owner shows, which is not archived.</summary>
+    private static IQueryable<Fabric> Listed(IQueryable<Fabric> query) =>
+        query.Where(f => f.SystemFabricId != null && f.System!.ShowOnWebsite && !f.System.IsArchived);
+
     private static IQueryable<Fabric> Filter(IQueryable<Fabric> query, FabricSearchCriteria c)
     {
-
         if (!c.IncludeHidden)
-            query = query.Where(f => !f.Hidden);
+            query = Listed(query);
         if (c.Colors.Count > 0)
             query = query.Where(f => c.Colors.Contains(f.Color.Code));
         if (c.Patterns.Count > 0)
@@ -69,13 +101,23 @@ internal sealed class FabricRepository(AppDbContext db) : IFabricRepository
         if (c.Materials.Count > 0)
             query = query.Where(f => c.Materials.Contains(f.Material.Code));
         if (c.Categories.Count > 0)
-            query = query.Where(f => c.Categories.Contains(f.Category.Code));
+        {
+            var typeIds = c.Categories
+                .Where(code => code.StartsWith(SystemFabric.CategoryPrefix, StringComparison.Ordinal))
+                .Select(code => int.TryParse(code.AsSpan(SystemFabric.CategoryPrefix.Length), out var id) ? id : -1)
+                .Where(id => id > 0)
+                .ToArray();
+            var uncategorized = c.Categories.Contains(StockDisplay.Uncategorized.Code);
+            query = query.Where(f => (f.System != null && f.System.TypeId != null && typeIds.Contains(f.System.TypeId.Value))
+                                     || (uncategorized && (f.System == null || f.System.TypeId == null)));
+        }
 
         if (c.Search is { Length: > 0 } search)
         {
-            // One LIKE on the normalised search_text column (case-insensitive under the default *_CI_* collation).
+            // The normalised search_text column, plus the shop's name and type for the fabric.
             var pattern = "%" + EscapeLike(search) + "%";
-            query = query.Where(f => EF.Functions.Like(f.SearchText, pattern, "\\"));
+            query = query.Where(f => EF.Functions.Like(f.SearchText, pattern, "\\")
+                                     || (f.System != null && (EF.Functions.Like(f.System.Name, pattern, "\\") || EF.Functions.Like(f.System.TypeName!, pattern, "\\"))));
         }
 
         return query;
@@ -86,38 +128,42 @@ internal sealed class FabricRepository(AppDbContext db) : IFabricRepository
         {
             FabricSort.Newest => query.OrderByDescending(f => f.CreatedAt).ThenBy(f => f.Id),
             FabricSort.Name => query.OrderBy(f => f.Name.En).ThenBy(f => f.Name.Ar).ThenBy(f => f.Id),
-            FabricSort.PriceAsc => query.OrderBy(f => f.PricePerMeter).ThenBy(f => f.Id),
-            FabricSort.PriceDesc => query.OrderByDescending(f => f.PricePerMeter).ThenBy(f => f.Id),
+            // "Price upon inquiry" (no price) sorts last in both directions.
+            FabricSort.PriceAsc => query.OrderBy(f => f.System!.SellPrice == null || f.System.SellPrice <= 0).ThenBy(f => f.System!.SellPrice).ThenBy(f => f.Id),
+            FabricSort.PriceDesc => query.OrderBy(f => f.System!.SellPrice == null || f.System.SellPrice <= 0).ThenByDescending(f => f.System!.SellPrice).ThenBy(f => f.Id),
             _ => query.OrderBy(f => f.CreatedAt).ThenBy(f => f.Id),
         };
 
     /// <summary>SQL projection of only the columns a card needs (no descriptions, specifications or search text).</summary>
     private static IQueryable<SummaryRow> ToSummaryRows(IQueryable<Fabric> query) =>
         query.Select(f => new SummaryRow(
-            f.Id, f.Name.Ar, f.Name.En, f.PricePerMeter, f.StockMeters,
+            f.Id, f.Name.Ar, f.Name.En, f.System!.SellPrice, f.System.AvailableCm, f.System.TypeId, f.System.TypeName,
             f.Color.Code, f.Color.Label.Ar, f.Color.Label.En,
             f.Material.Code, f.Material.Label.Ar, f.Material.Label.En,
             f.Pattern.Code, f.Pattern.Label.Ar, f.Pattern.Label.En,
-            f.Category.Code, f.Category.Label.Ar, f.Category.Label.En,
             EF.Property<List<FabricPhoto>>(f, "_photos")));
 
     private sealed record SummaryRow(
-        string Id, string NameAr, string NameEn, decimal PricePerMeter, decimal StockMeters,
+        string Id, string NameAr, string NameEn, long? SellPrice, long AvailableCm, int? TypeId, string? TypeName,
         string Color, string ColorAr, string ColorEn, string Material, string MaterialAr, string MaterialEn,
-        string Pattern, string PatternAr, string PatternEn, string Category, string CategoryAr, string CategoryEn,
+        string Pattern, string PatternAr, string PatternEn,
         List<FabricPhoto> Photos)
     {
         // Cards show the first photo and the second on hover.
-        public FabricSummaryDto ToDto() => new(
-            Id, NameAr, NameEn, PricePerMeter, StockMeters,
-            Color, new LocalizedTextDto(ColorAr, ColorEn), Material, new LocalizedTextDto(MaterialAr, MaterialEn),
-            Pattern, new LocalizedTextDto(PatternAr, PatternEn), Category, new LocalizedTextDto(CategoryAr, CategoryEn),
-            [.. Photos.Take(2).Select(p => new FabricPhotoDto(p.Src, p.Alt))]);
+        public FabricSummaryDto ToDto()
+        {
+            var category = SystemFabric.CategoryOf(TypeId, TypeName);
+            return new(
+                Id, NameAr, NameEn, StockDisplay.Egp(SellPrice), StockDisplay.Status(AvailableCm), StockDisplay.Remaining(AvailableCm),
+                Color, new LocalizedTextDto(ColorAr, ColorEn), Material, new LocalizedTextDto(MaterialAr, MaterialEn),
+                Pattern, new LocalizedTextDto(PatternAr, PatternEn), category.Code, LocalizedTextDto.From(category.Label),
+                [.. Photos.Take(2).Select(p => new FabricPhotoDto(p.Src, p.Alt))]);
+        }
     }
 
     public async Task<FabricAttributeSets> GetVisibleAttributesAsync(CancellationToken cancellationToken)
     {
-        var visible = db.Fabrics.AsNoTracking().Where(f => !f.Hidden);
+        var visible = Listed(db.Fabrics.AsNoTracking());
 
         // GROUP BY in the database: one row per distinct value, ordered by first appearance in the catalogue
         // (the original storefront ordering). Never loads the fabrics themselves.
@@ -130,12 +176,17 @@ internal sealed class FabricRepository(AppDbContext db) : IFabricRepository
         var materials = await visible.GroupBy(f => f.Material.Code)
             .Select(g => new FacetRow(g.Key, g.Max(f => f.Material.Label.Ar)!, g.Max(f => f.Material.Label.En)!, g.Min(f => f.CreatedAt)))
             .ToListAsync(cancellationToken);
+        var types = await visible.GroupBy(f => new { f.System!.TypeId, f.System.TypeName })
+            .Select(g => new { g.Key.TypeId, g.Key.TypeName, FirstSeen = g.Min(f => f.CreatedAt) })
+            .ToListAsync(cancellationToken);
 
         static FabricAttribute[] ToAttributes(List<FacetRow> rows) =>
             [.. rows.OrderBy(r => r.FirstSeen).ThenBy(r => r.Code, StringComparer.Ordinal)
                 .Select(r => new FabricAttribute(r.Code, new LocalizedText(r.Ar, r.En)))];
 
-        return new FabricAttributeSets(ToAttributes(colors), ToAttributes(patterns), ToAttributes(materials));
+        FabricAttribute[] categories = [.. types.OrderBy(t => t.TypeId is null).ThenBy(t => t.TypeName, StringComparer.Ordinal)
+            .Select(t => SystemFabric.CategoryOf(t.TypeId, t.TypeName))];
+        return new FabricAttributeSets(ToAttributes(colors), ToAttributes(patterns), ToAttributes(materials), categories);
     }
 
     private sealed record FacetRow(string Code, string Ar, string En, DateTimeOffset FirstSeen);

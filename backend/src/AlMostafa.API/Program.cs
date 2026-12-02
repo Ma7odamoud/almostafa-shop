@@ -78,6 +78,7 @@ app.MapHealthChecks("/health").DisableRateLimiting();
 app.MapGroup("/api/v1")
     .MapCatalogEndpoints()
     .MapOrderEndpoints()
+    .MapNotificationEndpoints()
     .MapAuthEndpoints()
     .MapAdminEndpoints();
 

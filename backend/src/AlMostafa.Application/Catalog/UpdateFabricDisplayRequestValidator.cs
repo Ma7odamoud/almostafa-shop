@@ -7,9 +7,9 @@ namespace AlMostafa.Application.Catalog;
 /// Request-shape validation with field-level messages. Business invariants are additionally
 /// enforced by the <see cref="Fabric"/> aggregate itself.
 /// </summary>
-public sealed class UpsertFabricRequestValidator : AbstractValidator<UpsertFabricRequest>
+public sealed class UpdateFabricDisplayRequestValidator : AbstractValidator<UpdateFabricDisplayRequest>
 {
-    public UpsertFabricRequestValidator()
+    public UpdateFabricDisplayRequestValidator()
     {
         RuleFor(x => x)
             .Must(x => !string.IsNullOrWhiteSpace(x.NameAr) || !string.IsNullOrWhiteSpace(x.NameEn))
@@ -20,17 +20,12 @@ public sealed class UpsertFabricRequestValidator : AbstractValidator<UpsertFabri
         RuleFor(x => x.NameEn).MaximumLength(Fabric.MaxNameLength);
         RuleFor(x => x.DescriptionAr).MaximumLength(Fabric.MaxDescriptionLength);
         RuleFor(x => x.DescriptionEn).MaximumLength(Fabric.MaxDescriptionLength);
-        RuleFor(x => x.PricePerMeter).InclusiveBetween(0, Fabric.MaxPrice);
-        RuleFor(x => x.StockMeters).InclusiveBetween(0, Fabric.MaxStock);
         RuleFor(x => x.Color).MaximumLength(FabricAttribute.MaxCodeLength);
         RuleFor(x => x.Material).MaximumLength(FabricAttribute.MaxCodeLength);
 
         RuleFor(x => x.Pattern)
             .Must(p => FabricTaxonomy.Patterns.Any(a => a.Code == p?.Trim().ToLowerInvariant()))
             .WithMessage($"Pattern must be one of: {string.Join(", ", FabricTaxonomy.Patterns.Select(p => p.Code))}.");
-        RuleFor(x => x.Category)
-            .Must(c => FabricTaxonomy.Categories.Any(a => a.Code == c?.Trim().ToLowerInvariant()))
-            .WithMessage($"Category must be one of: {string.Join(", ", FabricTaxonomy.Categories.Select(c => c.Code))}.");
 
         RuleFor(x => x.CompositionAr).MaximumLength(FabricSpecifications.MaxTextLength);
         RuleFor(x => x.CompositionEn).MaximumLength(FabricSpecifications.MaxTextLength);
