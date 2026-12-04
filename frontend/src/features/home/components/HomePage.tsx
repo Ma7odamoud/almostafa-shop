@@ -2,7 +2,7 @@
 // Home page — scroll order:
 // 1 nav (layout) · 2 hero · 3 fabrics carousel (+ cart drawer) · 4 story · 5 categories · 6 featured fabric
 // 7 captioned strip · 8 rating & reviews · 9 message (tailoring booking) · 10 footer (layout)
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useLang } from "@/lib/preferences/preferences";
@@ -31,13 +31,22 @@ export default function HomePage({ initialFabrics, fabricCount, heroSrc, showroo
   const { locale } = useLang();
   const isAr = locale === "ar";
   const fabrics = initialFabrics;
+  const [heroReady, setHeroReady] = useState(false);
   const featured = fabrics.find((f) => f.photos[0] && !f.photos[0].src.endsWith(".svg")) ?? fabrics[0];
 
   return (
     <div className="home">
       {/* ───────────── 2. HERO ───────────── */}
       <section className="hero on-image" aria-labelledby="hero-title">
-        <Image src={heroSrc} alt="" fill priority sizes="100vw" className="hero__img" />
+        <Image
+          src={heroSrc}
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className={`hero__img${heroReady ? " is-loaded" : ""}`}
+          onLoad={() => setHeroReady(true)}
+        />
         <div className="hero__scrim" aria-hidden="true" />
         <div className="ds-container hero__inner">
           <div className="hero__copy">
@@ -237,6 +246,29 @@ export default function HomePage({ initialFabrics, fabricCount, heroSrc, showroo
           color: var(--paper);
         }
         .hero__img { object-fit: cover; object-position: 50% 55%; }
+        /* Hero photo entrance: once the photo has loaded it fades in and settles from a slight zoom,
+           then keeps a very slow drift. Transform and opacity only; off with reduced motion. */
+        .motion-ok .hero__img { opacity: 0; transform: scale(1.14); transform-origin: 50% 60%; }
+        .motion-ok .hero__img.is-loaded {
+          animation:
+            hero-in 1600ms var(--ease-out) both,
+            hero-drift 22s ease-in-out 1600ms infinite alternate;
+        }
+        @keyframes hero-in {
+          from { opacity: 0; transform: scale(1.14); }
+          to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes hero-drift {
+          from { opacity: 1; transform: scale(1); }
+          to { opacity: 1; transform: scale(1.05) translate3d(-1%, -1%, 0); }
+        }
+        .motion-ok .hero__scrim { animation: hero-scrim 900ms var(--ease-out) both; }
+        @keyframes hero-scrim { from { opacity: 0; } to { opacity: 1; } }
+        @media (prefers-reduced-motion: reduce) {
+          .motion-ok .hero__img,
+          .motion-ok .hero__img.is-loaded,
+          .motion-ok .hero__scrim { animation: none; opacity: 1; transform: none; }
+        }
         .hero__scrim {
           position: absolute;
           inset: 0;
