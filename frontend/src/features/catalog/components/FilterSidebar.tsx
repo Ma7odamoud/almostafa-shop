@@ -24,7 +24,7 @@ interface Props {
   onClose: () => void;
 }
 
-const COLOR_SWATCHES: Record<string, string> = {
+export const COLOR_SWATCHES: Record<string, string> = {
   navy: "#1C2A44",
   grey: "#7A7E82",
   gray: "#7A7E82",

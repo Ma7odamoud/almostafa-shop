@@ -1,9 +1,12 @@
 "use client";
+// Footer: one full-width dark block with 32px top corners. Brand + store details at the start, three link columns
+// at the end. Column titles use the accent face; links underline on hover only. One fade-in for the whole block.
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useLang } from "@/lib/preferences/preferences";
 import { t } from "@/lib/i18n";
+import { STORE_SETTINGS } from "@/lib/constants/store";
 import { ClockIcon, EnvelopeIcon, MapPinIcon } from "@/components/ui/Icons";
 
 export default function Footer() {
@@ -11,255 +14,145 @@ export default function Footer() {
   const isAr = locale === "ar";
   const year = new Date().getFullYear();
 
-  const logoSrc = "/logo.png";
-
-  const headingStyle: React.CSSProperties = {
-    fontSize: "0.72rem",
-    fontWeight: 700,
-    letterSpacing: "0.14em",
-    textTransform: "uppercase",
-    color: "var(--fg)",
-    marginBottom: "1rem",
-  };
-
-  const linkStyle: React.CSSProperties = {
-    color: "var(--fg-muted)",
-    fontSize: "0.84rem",
-    lineHeight: 1.5,
-    transition: "color 0.2s ease",
-    display: "inline-flex",
-    alignItems: "center",
-    minHeight: 32,
-  };
+  const columns = [
+    {
+      title: isAr ? "المتجر" : "Shop",
+      links: [
+        { href: "/", label: t(locale, "home") },
+        { href: "/fabrics", label: t(locale, "fabrics") },
+        { href: "/bespoke", label: isAr ? "التفصيل الخاص" : "Bespoke Tailoring" },
+        { href: "/about", label: isAr ? "قصتنا وتراثنا" : "Our Heritage" },
+        { href: "/contact", label: t(locale, "contact") },
+      ],
+    },
+    {
+      title: isAr ? "الأقسام" : "Collections",
+      links: [
+        { href: "/fabrics?category=suit", label: isAr ? "أقمشة البدل" : "Suiting Fabrics" },
+        { href: "/fabrics?category=jacket", label: isAr ? "أقمشة الجاكيتات" : "Jacketing" },
+        { href: "/fabrics?category=trousers", label: isAr ? "أقمشة البناطيل" : "Trousering" },
+        { href: "/fabrics?category=coat", label: isAr ? "أقمشة المعاطف" : "Overcoating" },
+      ],
+    },
+    {
+      title: isAr ? "المساعدة" : "Help",
+      links: [
+        { href: "/care-guide", label: isAr ? "دليل المقاسات والعناية" : "Measurement & Care Guide" },
+        { href: "/faq", label: isAr ? "الأسئلة الشائعة" : "FAQ" },
+        { href: "/shipping-policy", label: isAr ? "الشحن وسياسة الاسترجاع" : "Shipping & Return Policy" },
+        { href: "/privacy", label: isAr ? "الخصوصية والشروط" : "Privacy & Terms" },
+      ],
+    },
+  ];
 
   return (
-    <footer
-      style={{
-        backgroundColor: "var(--bg-card)",
-        borderTop: "1px solid var(--border-subtle)",
-        marginTop: "4.5rem",
-        padding: "3.75rem 24px 2rem",
-      }}
-    >
-      <div style={{ maxWidth: 1280, margin: "0 auto" }}>
-        {/* Main Multi-Column Luxury Grid */}
-        <div
-          className="footer-luxury-grid"
-          style={{
-            display: "grid",
-            gridTemplateColumns: "1fr",
-            gap: "2.5rem",
-            paddingBottom: "3rem",
-          }}
-        >
-          {/* Column 1: Maison Brand */}
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "1rem" }}>
-            <Link href="/" aria-label="Al-Mostafa Home" style={{ display: "inline-block" }}>
-              <Image
-                src={logoSrc}
-                alt="Al-Mostafa"
-                width={180}
-                height={82}
-                style={{ objectFit: "contain", maxHeight: 82, width: "auto" }}
-              />
+    <footer className="site-footer" data-reveal="fade">
+      <div className="ds-container">
+        <div className="site-footer__grid">
+          <div className="site-footer__brand">
+            <Link href="/" aria-label={isAr ? "المصطفى — الرئيسية" : "Al-Mostafa — Home"} style={{ display: "inline-block" }}>
+              <Image src="/logo.png" alt="" width={150} height={109} style={{ width: 150, height: "auto" }} />
             </Link>
-            <p
-              style={{
-                color: "var(--fg-muted)",
-                fontSize: "0.84rem",
-                lineHeight: 1.7,
-                maxWidth: 280,
-              }}
-            >
+            <p className="site-footer__text">
               {isAr
                 ? "دار المصطفى للأقمشة الرجالية الفاخرة والتفصيل حسب الطلب — حرفية كلاسيكية في قلب القاهرة."
                 : "House of Al-Mostafa for fine menswear fabrics and bespoke tailoring — classic craftsmanship in the heart of Cairo."}
             </p>
-          </div>
-
-          {/* Column 2: Boutique Navigation */}
-          <div>
-            <h3 style={headingStyle}>
-              {isAr ? "المتجر" : "Maison"}
-            </h3>
-            <nav style={{ display: "flex", flexDirection: "column", gap: "0.35rem" }}>
-              {[
-                { href: "/", label: t(locale, "home") },
-                { href: "/fabrics", label: t(locale, "fabrics") },
-                { href: "/bespoke", label: isAr ? "التفصيل الخاص" : "Bespoke Tailoring" },
-                { href: "/about", label: isAr ? "قصتنا وتراثنا" : "Our Heritage" },
-                { href: "/contact", label: t(locale, "contact") },
-              ].map(({ href, label }) => (
-                <Link
-                  key={href}
-                  href={href}
-                  style={linkStyle}
-                  onMouseEnter={(e) => (e.currentTarget.style.color = "var(--fg)")}
-                  onMouseLeave={(e) => (e.currentTarget.style.color = "var(--fg-muted)")}
-                >
-                  {label}
-                </Link>
-              ))}
-            </nav>
-          </div>
-
-          {/* Column 3: Collections */}
-          <div>
-            <h3 style={headingStyle}>
-              {isAr ? "الأقسام" : "Collections"}
-            </h3>
-            <nav style={{ display: "flex", flexDirection: "column", gap: "0.35rem" }}>
-              {[
-                { href: "/fabrics?category=suit", label: isAr ? "أقمشة البدل" : "Suiting Fabrics" },
-                { href: "/fabrics?category=jacket", label: isAr ? "أقمشة الجاكيتات" : "Jacketing" },
-                { href: "/fabrics?category=trousers", label: isAr ? "أقمشة البناطيل" : "Trousering" },
-                { href: "/fabrics?category=coat", label: isAr ? "أقمشة المعاطف" : "Overcoating" },
-              ].map(({ href, label }) => (
-                <Link
-                  key={href}
-                  href={href}
-                  style={linkStyle}
-                  onMouseEnter={(e) => (e.currentTarget.style.color = "var(--fg)")}
-                  onMouseLeave={(e) => (e.currentTarget.style.color = "var(--fg-muted)")}
-                >
-                  {label}
-                </Link>
-              ))}
-            </nav>
-          </div>
-
-          {/* Column 4: Client Concierge & Atelier */}
-          <div>
-            <h3 style={headingStyle}>
-              {isAr ? "خدمة العملاء والمعرض" : "Client Concierge"}
-            </h3>
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem" }}>
-              {[
-                { href: "/care-guide", label: isAr ? "دليل المقاسات والعناية" : "Measurement & Care Guide" },
-                { href: "/faq", label: isAr ? "الأسئلة الشائعة" : "FAQ" },
-                { href: "/shipping-policy", label: isAr ? "الشحن وسياسة الاسترجاع" : "Shipping & Return Policy" },
-              ].map(({ href, label }) => (
-                <Link
-                  key={href}
-                  href={href}
-                  style={linkStyle}
-                  onMouseEnter={(e) => (e.currentTarget.style.color = "var(--fg)")}
-                  onMouseLeave={(e) => (e.currentTarget.style.color = "var(--fg-muted)")}
-                >
-                  {label}
-                </Link>
-              ))}
-
-              <div style={{ height: 6 }} />
-
-              <a
-                href="mailto:contactalmostafainfo@gmail.com"
-                style={{
-                  ...linkStyle,
-                  gap: "8px",
-                  color: "var(--fg)",
-                  wordBreak: "break-all",
-                }}
-              >
+            <ul className="site-footer__contact">
+              <li>
                 <EnvelopeIcon size={16} />
-                <span>contactalmostafainfo@gmail.com</span>
-              </a>
-
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  color: "var(--fg-muted)",
-                  fontSize: "0.84rem",
-                }}
-              >
+                <a href={`mailto:${STORE_SETTINGS.EMAIL}`} className="ds-link" style={{ wordBreak: "break-all" }}>
+                  {STORE_SETTINGS.EMAIL}
+                </a>
+              </li>
+              <li>
                 <MapPinIcon size={16} />
-                <span>{isAr ? "وسط البلد، القاهرة، مصر" : "Downtown Cairo, Egypt"}</span>
-              </div>
-
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  color: "var(--fg-muted)",
-                  fontSize: "0.84rem",
-                }}
-              >
+                <span>{isAr ? STORE_SETTINGS.ADDRESS_AR : STORE_SETTINGS.ADDRESS_EN}</span>
+              </li>
+              <li>
                 <ClockIcon size={16} />
-                <span>{isAr ? "السبت – الخميس: 10:00 ص – 10:00 م" : "Sat – Thu: 10:00 AM – 10:00 PM"}</span>
-              </div>
-            </div>
+                <span>{isAr ? STORE_SETTINGS.HOURS_AR : STORE_SETTINGS.HOURS_EN}</span>
+              </li>
+            </ul>
+          </div>
+
+          <div className="site-footer__cols">
+            {columns.map((col) => (
+              <nav key={col.title} aria-label={col.title}>
+                <h3 className="site-footer__title">
+                  <span className="accent-word">{col.title}</span>
+                </h3>
+                <ul>
+                  {col.links.map(({ href, label }) => (
+                    <li key={href}>
+                      <Link href={href} className="ds-link site-footer__link">
+                        {label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
           </div>
         </div>
 
-        {/* Bottom Hairline Signature Bar */}
-        <div
-          className="footer-bottom-bar"
-          style={{
-            borderTop: "1px solid var(--border-subtle)",
-            paddingTop: "1.5rem",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "0.75rem",
-          }}
-        >
-          <p
-            style={{
-              color: "var(--fg-muted)",
-              fontSize: "0.75rem",
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
-              margin: 0,
-            }}
-          >
+        <div className="site-footer__bottom">
+          <p>
             © {year} {isAr ? "المصطفى — " : "AL-MOSTAFA — "}
             {t(locale, "footerRights")}
           </p>
-
-          <div style={{ display: "flex", alignItems: "center", gap: "1.25rem", flexWrap: "wrap", justifyContent: "center" }}>
-            <Link
-              href="/privacy"
-              style={{
-                color: "var(--fg-muted)",
-                fontSize: "0.72rem",
-                letterSpacing: "0.08em",
-                textTransform: "uppercase",
-              }}
-            >
-              {isAr ? "الخصوصية والشروط" : "Privacy & Terms"}
-            </Link>
-            <span
-              style={{
-                color: "var(--fg-muted)",
-                fontSize: "0.72rem",
-                letterSpacing: "0.14em",
-                textTransform: "uppercase",
-              }}
-            >
-              {isAr ? "القاهرة · مصر" : "CAIRO · EGYPT"}
-            </span>
-          </div>
+          <p>{isAr ? "القاهرة · مصر" : "CAIRO · EGYPT"}</p>
         </div>
       </div>
 
-      <style jsx>{`
+      <style jsx global>{`
+        .site-footer {
+          margin-top: var(--section-y);
+          background: var(--footer-bg);
+          color: var(--footer-muted);
+          border-start-start-radius: var(--r-footer);
+          border-start-end-radius: var(--r-footer);
+          padding-top: clamp(48px, 7vw, 96px);
+          padding-bottom: calc(24px + env(safe-area-inset-bottom));
+        }
+        .site-footer__grid {
+          display: grid;
+          gap: 48px;
+          padding-bottom: 48px;
+        }
+        .site-footer__brand { display: flex; flex-direction: column; gap: 20px; align-items: flex-start; }
+        .site-footer__text { font-size: 15px; line-height: 1.65; max-width: 36ch; }
+        .site-footer__contact { list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+        .site-footer__contact li { display: flex; gap: 10px; align-items: center; }
+        .site-footer__contact a { color: var(--footer-fg); }
+        .site-footer__cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 24px; }
+        .site-footer__title { font-size: 18px; margin-bottom: 12px; color: var(--footer-fg); }
+        .site-footer__title .accent-word { color: var(--footer-fg); }
+        .site-footer__cols ul { list-style: none; }
+        .site-footer__link {
+          display: inline-flex;
+          align-items: center;
+          min-height: 44px;
+          font-size: 15px;
+          color: var(--footer-muted);
+        }
+        .site-footer__link:hover { color: var(--footer-fg); }
+        .site-footer__bottom {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: space-between;
+          gap: 8px 24px;
+          padding-top: 24px;
+          border-top: 1px solid var(--footer-hairline);
+          font-size: 12px;
+          letter-spacing: 0.04em;
+        }
         @media (min-width: 640px) {
-          .footer-luxury-grid {
-            grid-template-columns: repeat(2, 1fr) !important;
-          }
-          .footer-bottom-bar {
-            flex-direction: row !important;
-          }
+          .site-footer__cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+          .site-footer__link { min-height: 36px; }
         }
         @media (min-width: 1024px) {
-          .footer-luxury-grid {
-            grid-template-columns: 1.4fr 1fr 1fr 1.25fr !important;
-            gap: 3rem !important;
-          }
+          .site-footer__grid { grid-template-columns: 1fr 1.6fr; gap: 64px; }
         }
       `}</style>
     </footer>
