@@ -35,36 +35,43 @@ export default function SearchSuggestions({ query, locale, onPick }: { query: st
 
   const isAr = locale === "ar";
   return (
-    <ul
-      aria-label={isAr ? "اقتراحات البحث" : "Search suggestions"}
-      style={{ listStyle: "none", margin: "8px auto 0", padding: 0, maxWidth: 680, display: "flex", flexDirection: "column" }}
-    >
-      {results.map((f) => {
+    <ul className="search-sug" aria-label={isAr ? "اقتراحات البحث" : "Search suggestions"} data-stagger="">
+      {results.map((f, i) => {
         const photo = f.photos[0]?.src;
         return (
-          <li key={f.id}>
-            <Link
-              href={`/fabrics/${f.id}`}
-              onClick={onPick}
-              style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 4px", textDecoration: "none", borderBottom: "1px solid var(--border-subtle)" }}
-            >
+          <li key={f.id} className="ds-enter" style={{ "--i": Math.min(i, 5) } as React.CSSProperties}>
+            <Link href={`/fabrics/${f.id}`} onClick={onPick} className="search-sug__link">
               {photo ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={thumbnailSrc(photo)} alt="" width={36} height={45} loading="lazy" decoding="async"
-                  style={{ objectFit: "cover", borderRadius: 2, flexShrink: 0, background: "var(--bg-card)" }} />
+                <img src={thumbnailSrc(photo)} alt="" width={44} height={55} loading="lazy" decoding="async" className="search-sug__img" />
               ) : (
-                <span style={{ width: 36, height: 45, background: "var(--bg-card)", borderRadius: 2, flexShrink: 0 }} />
+                <span className="search-sug__img" />
               )}
-              <span style={{ flex: 1, minWidth: 0, color: "var(--fg)", fontSize: "0.88rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                {isAr ? f.nameAr || f.nameEn : f.nameEn || f.nameAr}
-              </span>
-              {f.pricePerMeter > 0 && (
-                <span style={{ color: "var(--fg-muted)", fontSize: "0.78rem", whiteSpace: "nowrap" }}>{formatPrice(f.pricePerMeter, locale)}</span>
-              )}
+              <span className="search-sug__name">{isAr ? f.nameAr || f.nameEn : f.nameEn || f.nameAr}</span>
+              {f.pricePerMeter > 0 && <span className="search-sug__price">{formatPrice(f.pricePerMeter, locale)}</span>}
             </Link>
           </li>
         );
       })}
+      <style jsx global>{`
+        .search-sug { list-style: none; margin: 8px auto 0; padding: 0; max-width: 680px; display: flex; flex-direction: column; gap: 4px; }
+        .search-sug__link {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          min-height: 56px;
+          padding: 6px 8px;
+          border-radius: var(--r-small);
+          text-decoration: none;
+          color: var(--text-strong);
+          transition: background-color var(--d-hover) var(--ease-in-out);
+        }
+        @media (hover: hover) { .search-sug__link:hover { background: var(--hairline); } }
+        .search-sug__link:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+        .search-sug__img { width: 44px; height: 55px; object-fit: cover; border-radius: 10px; flex-shrink: 0; background: var(--surface-raised); }
+        .search-sug__name { flex: 1; min-width: 0; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .search-sug__price { color: var(--text-soft); font-size: 14px; white-space: nowrap; }
+      `}</style>
     </ul>
   );
 }

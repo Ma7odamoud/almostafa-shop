@@ -2,7 +2,8 @@
 import React, { useState } from "react";
 import { useLang } from "@/lib/preferences/preferences";
 import { t } from "@/lib/i18n";
-import { CaretDownIcon, CheckIcon, XIcon } from "@/components/ui/Icons";
+import { CaretDownIcon, CheckIcon } from "@/components/ui/Icons";
+import Drawer from "@/components/ui/Drawer";
 
 interface FilterState {
   colors: string[];
@@ -22,6 +23,8 @@ interface Props {
   };
   mobileOpen: boolean;
   onClose: () => void;
+  /** Number of fabrics matching the current filters (shown on the drawer's apply button). */
+  resultCount?: number;
 }
 
 export const COLOR_SWATCHES: Record<string, string> = {
@@ -39,8 +42,9 @@ export const COLOR_SWATCHES: Record<string, string> = {
   burgundy: "#5C1E26",
 };
 
-export default function FilterSidebar({ filters, onChange, options, mobileOpen, onClose }: Props) {
+export default function FilterSidebar({ filters, onChange, options, mobileOpen, onClose, resultCount }: Props) {
   const { locale } = useLang();
+  const isAr = locale === "ar";
 
   function toggle(group: keyof FilterState, value: string) {
     const current = filters[group];
@@ -58,179 +62,136 @@ export default function FilterSidebar({ filters, onChange, options, mobileOpen, 
     filters.colors.length + filters.patterns.length +
     filters.materials.length + filters.categories.length > 0;
 
-  const sidebarStyle: React.CSSProperties = {
-    backgroundColor: "var(--bg-card)",
-    border: "1px solid var(--border-subtle)",
-    borderRadius: "var(--radius-sm)",
-    padding: "1.25rem",
-    minWidth: 230,
-    alignSelf: "flex-start",
-  };
-
-  const mobileStyle: React.CSSProperties = {
-    position: "fixed",
-    inset: 0,
-    zIndex: 2100,
-    backgroundColor: "rgba(0,0,0,0.6)",
-    backdropFilter: "blur(3px)",
-    display: mobileOpen ? "flex" : "none",
-    justifyContent: locale === "ar" ? "flex-end" : "flex-start",
-  };
+  const content = (idPrefix: string) => (
+    <FilterContent idPrefix={idPrefix} locale={locale} filters={filters} options={options} toggle={toggle} />
+  );
 
   return (
     <>
-      {/* Mobile overlay */}
-      <div style={mobileStyle} onClick={onClose}>
-        <aside
-          style={{
-            ...sidebarStyle,
-            borderRadius: 0,
-            height: "100%",
-            overflowY: "auto",
-            width: "min(300px, 85vw)",
-          }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <FilterContent
-            locale={locale}
-            filters={filters}
-            options={options}
-            toggle={toggle}
-            clearAll={clearAll}
-            hasAny={hasAny}
-            onClose={onClose}
-            showClose
-          />
-        </aside>
-      </div>
+      {/* Phones and tablets: a drawer from the end side */}
+      <Drawer
+        id="filters"
+        open={mobileOpen}
+        onClose={onClose}
+        title={t(locale, "filterTitle")}
+        closeLabel={t(locale, "close")}
+        footer={
+          <div className="filters__drawer-foot">
+            {hasAny && (
+              <button type="button" className="ds-btn ds-btn--ghost" onClick={clearAll}>
+                {t(locale, "filterClear")}
+              </button>
+            )}
+            <button type="button" className="ds-btn ds-btn--action" onClick={onClose} style={{ flex: 1 }}>
+              {isAr ? "اعرض النتائج" : "Show results"}
+              {typeof resultCount === "number" && ` (${resultCount})`}
+            </button>
+          </div>
+        }
+      >
+        {content("m")}
+      </Drawer>
 
-      {/* Desktop sidebar */}
-      <aside style={{ ...sidebarStyle, display: "none" }} className="filter-sidebar-desktop">
-        <FilterContent
-          locale={locale}
-          filters={filters}
-          options={options}
-          toggle={toggle}
-          clearAll={clearAll}
-          hasAny={hasAny}
-        />
+      {/* Desktop: a sticky panel beside the grid */}
+      <aside className="filters ds-card" aria-label={t(locale, "filterTitle")}>
+        <div className="filters__head">
+          <h2 className="ds-card-title">{t(locale, "filterTitle")}</h2>
+          {hasAny && (
+            <button type="button" className="ds-link filters__clear" onClick={clearAll}>
+              {t(locale, "filterClear")}
+            </button>
+          )}
+        </div>
+        {content("d")}
       </aside>
 
-      <style>{`
-        @media (min-width: 768px) {
-          .filter-sidebar-desktop { display: block !important; }
+      <style jsx global>{`
+        .filters { display: none; }
+        @media (min-width: 1024px) {
+          .filters {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 268px;
+            flex-shrink: 0;
+            position: sticky;
+            top: calc(var(--nav-h) + var(--nav-top) + 24px);
+            max-height: calc(100vh - var(--nav-h) - var(--nav-top) - 48px);
+            overflow-y: auto;
+            overscroll-behavior: contain;
+          }
+        }
+        .filters__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .filters__clear { min-height: 44px; display: inline-flex; align-items: center; font-size: 14px; color: var(--text-soft); background: none; border: 0; cursor: pointer; }
+        .filters__drawer-foot { display: flex; gap: 8px; width: 100%; }
+        .filter-group .ds-acc__btn { font-size: 15px; }
+        .filter-group__count { color: var(--text-soft); font-weight: var(--w-regular); margin-inline-start: 6px; }
+        .filter-chips { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 16px; }
+        .filter-chip { position: relative; display: inline-flex; }
+        .filter-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+        .filter-chip > span {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          min-height: 44px;
+          padding: 0 16px;
+          border-radius: var(--r-pill);
+          border: 1px solid var(--hairline);
+          background: var(--surface);
+          color: var(--text);
+          font-size: 14px;
+          cursor: pointer;
+          user-select: none;
+          transition: background-color var(--d-state) var(--ease-in-out), color var(--d-state) var(--ease-in-out), border-color var(--d-state) var(--ease-in-out);
+        }
+        @media (hover: hover) { .filter-chip:hover > span { border-color: var(--border); } }
+        .filter-chip input:checked + span { background: var(--action-bg); color: var(--action-fg); border-color: var(--action-bg); }
+        .filter-chip input:focus-visible + span { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+        .filter-chip__dot { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--hairline); flex-shrink: 0; }
+        .filter-chip input:checked + span .filter-chip__dot { box-shadow: 0 0 0 2px var(--action-fg); }
+        .filter-chip__tick { display: inline-flex; transform: scale(0.6); opacity: 0; transition: transform var(--d-hover) var(--ease-out), opacity var(--d-hover) var(--ease-out); margin-inline-start: -4px; }
+        .filter-chip input:checked + span .filter-chip__tick { transform: none; opacity: 1; }
+        @media (prefers-reduced-motion: reduce) {
+          .filter-chip > span, .filter-chip__tick { transition: none; }
         }
       `}</style>
     </>
   );
 }
 
-function FilterContent({ locale, filters, options, toggle, clearAll, hasAny, onClose, showClose }: {
+function FilterContent({ idPrefix, locale, filters, options, toggle }: {
+  idPrefix: string;
   locale: "ar" | "en";
   filters: FilterState;
   options: Props["options"];
   toggle: (group: keyof FilterState, value: string) => void;
-  clearAll: () => void;
-  hasAny: boolean;
-  onClose?: () => void;
-  showClose?: boolean;
 }) {
+  const groups: { key: keyof FilterState; label: string; color?: boolean }[] = [
+    { key: "categories", label: t(locale, "filterCategory") },
+    { key: "colors", label: t(locale, "filterColor"), color: true },
+    { key: "patterns", label: t(locale, "filterPattern") },
+    { key: "materials", label: t(locale, "filterMaterial") },
+  ];
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          paddingBottom: "0.75rem",
-          borderBottom: "1px solid var(--border-subtle)",
-        }}
-      >
-        <h2
-          style={{
-            fontSize: "0.9rem",
-            fontWeight: 600,
-            color: "var(--fg)",
-            letterSpacing: "0.08em",
-            textTransform: "uppercase",
-          }}
-        >
-          {t(locale, "filterTitle")}
-        </h2>
-        {showClose && (
-          <button
-            onClick={onClose}
-            aria-label={t(locale, "close")}
-            style={{
-              background: "none",
-              border: "none",
-              color: "var(--fg)",
-              cursor: "pointer",
-              minWidth: 36,
-              minHeight: 36,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <XIcon size={18} />
-          </button>
-        )}
-      </div>
-
-      <FilterGroup
-        label={t(locale, "filterCategory")}
-        options={options.categories}
-        selected={filters.categories}
-        onToggle={(v) => toggle("categories", v)}
-        locale={locale}
-      />
-      <FilterGroup
-        label={t(locale, "filterColor")}
-        options={options.colors}
-        selected={filters.colors}
-        onToggle={(v) => toggle("colors", v)}
-        locale={locale}
-        isColorGroup
-      />
-      <FilterGroup
-        label={t(locale, "filterPattern")}
-        options={options.patterns}
-        selected={filters.patterns}
-        onToggle={(v) => toggle("patterns", v)}
-        locale={locale}
-      />
-      <FilterGroup
-        label={t(locale, "filterMaterial")}
-        options={options.materials}
-        selected={filters.materials}
-        onToggle={(v) => toggle("materials", v)}
-        locale={locale}
-      />
-
-      {hasAny && (
-        <button
-          onClick={clearAll}
-          style={{
-            background: "none",
-            border: "1px solid var(--border)",
-            color: "var(--fg)",
-            borderRadius: "var(--radius-sm)",
-            padding: "0.5rem 0.8rem",
-            cursor: "pointer",
-            fontSize: "0.8rem",
-            marginTop: "0.25rem",
-            transition: "opacity 0.2s",
-          }}
-        >
-          {t(locale, "filterClear")}
-        </button>
-      )}
+    <div>
+      {groups.map((g) => (
+        <FilterGroup
+          key={g.key}
+          id={`${idPrefix}-${g.key}`}
+          label={g.label}
+          options={options[g.key]}
+          selected={filters[g.key]}
+          onToggle={(v) => toggle(g.key, v)}
+          locale={locale}
+          isColorGroup={g.color}
+        />
+      ))}
     </div>
   );
 }
 
-function FilterGroup({ label, options, selected, onToggle, locale, isColorGroup }: {
+function FilterGroup({ id, label, options, selected, onToggle, locale, isColorGroup }: {
+  id: string;
   label: string;
   options: { value: string; labelAr: string; labelEn: string }[];
   selected: string[];
@@ -239,120 +200,42 @@ function FilterGroup({ label, options, selected, onToggle, locale, isColorGroup 
   isColorGroup?: boolean;
 }) {
   const [open, setOpen] = useState(true);
+  if (options.length === 0) return null;
 
   return (
-    <div style={{ borderBottom: "1px solid var(--border-subtle)", paddingBottom: "0.85rem" }}>
+    <div className="ds-acc filter-group">
       <button
         type="button"
+        className="ds-acc__btn"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        style={{
-          width: "100%",
-          background: "none",
-          border: "none",
-          padding: "0.2rem 0",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          cursor: "pointer",
-          color: "var(--fg)",
-          fontSize: "0.78rem",
-          fontWeight: 600,
-          textTransform: "uppercase",
-          letterSpacing: "0.08em",
-        }}
+        aria-controls={`${id}-panel`}
       >
         <span>
           {label}
-          {selected.length > 0 && (
-            <span style={{ color: "var(--price)", marginInlineStart: 6 }}>({selected.length})</span>
-          )}
+          {selected.length > 0 && <span className="filter-group__count">({selected.length})</span>}
         </span>
-        <span
-          style={{
-            display: "flex",
-            transform: open ? "rotate(180deg)" : "rotate(0deg)",
-            transition: "transform 0.25s ease",
-            color: "var(--fg-muted)",
-          }}
-        >
-          <CaretDownIcon size={14} />
+        <span className="ds-acc__icon" aria-hidden="true">
+          <CaretDownIcon size={16} />
         </span>
       </button>
 
       {open && (
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: "0.5rem",
-            marginTop: "0.65rem",
-          }}
-        >
+        <div id={`${id}-panel`} className="filter-chips" role="group" aria-label={label}>
           {options.map((opt) => {
             const active = selected.includes(opt.value);
             const swatchColor = isColorGroup ? COLOR_SWATCHES[opt.value.toLowerCase()] : undefined;
-
             return (
-              <label
-                key={opt.value}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "0.55rem",
-                  cursor: "pointer",
-                  padding: "2px 0",
-                }}
-              >
-                {swatchColor ? (
-                  <span
-                    style={{
-                      width: 18,
-                      height: 18,
-                      borderRadius: "50%",
-                      backgroundColor: swatchColor,
-                      border: active ? "2px solid var(--fg)" : "1px solid var(--border)",
-                      boxShadow: active ? "0 0 0 2px var(--bg-card)" : "none",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      flexShrink: 0,
-                      transition: "transform 0.15s ease",
-                      transform: active ? "scale(1.1)" : "scale(1)",
-                    }}
-                  />
-                ) : (
-                  <span
-                    style={{
-                      width: 16,
-                      height: 16,
-                      border: `1px solid ${active ? "var(--btn-bg)" : "var(--border)"}`,
-                      borderRadius: 3,
-                      backgroundColor: active ? "var(--btn-bg)" : "transparent",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      flexShrink: 0,
-                      transition: "background 0.2s, border-color 0.2s",
-                      color: "var(--btn-fg)",
-                    }}
-                  >
-                    {active && <CheckIcon size={11} />}
-                  </span>
-                )}
-                <input
-                  type="checkbox"
-                  checked={active}
-                  onChange={() => onToggle(opt.value)}
-                  style={{ display: "none" }}
-                />
-                <span
-                  style={{
-                    color: active ? "var(--fg)" : "var(--fg-body)",
-                    fontWeight: active ? 600 : 400,
-                    fontSize: "0.85rem",
-                  }}
-                >
+              <label key={opt.value} className="filter-chip">
+                <input type="checkbox" checked={active} onChange={() => onToggle(opt.value)} />
+                <span>
+                  {swatchColor ? (
+                    <span className="filter-chip__dot" style={{ background: swatchColor }} aria-hidden="true" />
+                  ) : (
+                    <span className="filter-chip__tick" aria-hidden="true">
+                      <CheckIcon size={12} />
+                    </span>
+                  )}
                   {locale === "ar" ? opt.labelAr : opt.labelEn}
                 </span>
               </label>

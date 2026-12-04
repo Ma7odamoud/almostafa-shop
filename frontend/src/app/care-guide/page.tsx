@@ -45,7 +45,7 @@ export default function CareGuidePage() {
             <RulerIcon size={20} />
             {isAr ? "الأمتار الإرشادية للتفصيل" : "Approximate Tailoring Meterage"}
           </h2>
-          <div className="ds-tabs" role="tablist" aria-label={isAr ? "نوع الملبس" : "Garment"} style={{ marginBottom: 16 }}>
+          <div className="ds-tabs ds-tabs--chips" role="tablist" aria-label={isAr ? "نوع الملبس" : "Garment"} style={{ marginBottom: 16 }}>
             {sizeGuide.categories.map((cat, i) => (
               <button
                 key={cat.key}

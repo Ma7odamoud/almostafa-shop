@@ -61,7 +61,7 @@ export default function Footer() {
             <ul className="site-footer__contact">
               <li>
                 <EnvelopeIcon size={16} />
-                <a href={`mailto:${STORE_SETTINGS.EMAIL}`} className="ds-link" style={{ wordBreak: "break-all" }}>
+                <a href={`mailto:${STORE_SETTINGS.EMAIL}`} className="ds-link" style={{ wordBreak: "break-all", display: "inline-flex", alignItems: "center", minHeight: 44 }}>
                   {STORE_SETTINGS.EMAIL}
                 </a>
               </li>

@@ -4,7 +4,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useLang } from "@/lib/preferences/preferences";
 import { t } from "@/lib/i18n";
-import FabricCard from "@/features/catalog/components/FabricCard";
+import ProductCard from "@/features/catalog/components/ProductCard";
+import PageHeader from "@/components/ui/PageHeader";
 import FilterSidebar from "@/features/catalog/components/FilterSidebar";
 import { MagnifyingGlassIcon, SlidersIcon, XIcon } from "@/components/ui/Icons";
 import type { FabricFacets, FabricSummary } from "@/features/catalog/types";
@@ -21,8 +22,8 @@ const CATEGORIES = [
 
 const PAGE_SIZE = 24;
 
-/** Grid slots: one column on narrow phones, ~3 on tablets, ~260 px cards on desktop. */
-const GRID_SIZES = "(max-width: 520px) 92vw, (max-width: 1100px) 33vw, 260px";
+/** Grid slots: one column on narrow phones, two on large phones and tablets, three to four on desktop. */
+const GRID_SIZES = "(max-width: 379px) 92vw, (max-width: 1024px) 48vw, 300px";
 
 interface Props {
   initialResult: PagedResult<FabricSummary>;
@@ -79,6 +80,10 @@ export default function FabricsBrowser({ initialResult, initialFacets }: Props) 
   // Filtering, search and pagination run on the backend; previous results stay visible while refreshing.
   // The first render already has the server's results, so the initial run is skipped.
   const isFirstRun = useRef(true);
+  // Which search the grid currently shows; while a newer one is loading the grid fades back (cross-fade).
+  const requestKey = JSON.stringify([debouncedQuery, filters]);
+  const [shownKey, setShownKey] = useState(requestKey);
+  const refreshing = shownKey !== requestKey;
   useEffect(() => {
     if (isFirstRun.current) {
       isFirstRun.current = false;
@@ -93,11 +98,13 @@ export default function FabricsBrowser({ initialResult, initialFacets }: Props) 
         setPage(1);
         setLoadError("");
         setLoading(false);
+        setShownKey(JSON.stringify([debouncedQuery, filters]));
       })
       .catch((err) => {
         if (err instanceof DOMException && err.name === "AbortError") return;
         setLoadError(errorMessage(err, locale));
         setLoading(false);
+        setShownKey(JSON.stringify([debouncedQuery, filters]));
       });
     return () => controller.abort();
   }, [debouncedQuery, filters, locale]);
@@ -139,195 +146,165 @@ export default function FabricsBrowser({ initialResult, initialFacets }: Props) 
     }
   }
 
-  return (
-    <div style={{ maxWidth: 1400, margin: "0 auto", padding: "2rem 1.5rem" }}>
-      {/* Page title + Search */}
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: "1rem",
-          marginBottom: "1rem",
-        }}
-      >
-        <h1
-          style={{
-            color: "var(--fg)",
-            fontSize: "clamp(1.5rem, 3vw, 2.2rem)",
-            fontWeight: 400,
-            letterSpacing: "0.06em",
-          }}
-        >
-          {t(locale, "allFabrics")}
-        </h1>
+  const isAr = locale === "ar";
+  const activeCategory = filters.categories.length === 1 ? filters.categories[0] : filters.categories.length === 0 ? "" : null;
+  const activeCount = filters.colors.length + filters.patterns.length + filters.materials.length + filters.categories.length;
 
-        {/* Search input */}
-        <div
-          style={{
-            position: "relative",
-            width: "min(340px, 100%)",
-            display: "flex",
-            alignItems: "center",
-          }}
-        >
-          <span
-            style={{
-              position: "absolute",
-              insetInlineStart: 12,
-              color: "var(--fg-muted)",
-              display: "flex",
-              pointerEvents: "none",
-            }}
-          >
+  function pickCategory(key: string) {
+    setFilters((prev) => ({ ...prev, categories: key ? [key] : [] }));
+  }
+
+  return (
+    <div className="ds-page">
+      <PageHeader lines={isAr ? ["كل", "*الأقمشة*"] : ["All", "*fabrics*"]}>
+        <div className="browse-search ds-enter" style={{ "--i": 2 } as React.CSSProperties}>
+          <span className="browse-search__icon" aria-hidden="true">
             <MagnifyingGlassIcon size={18} />
           </span>
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={
-              locale === "ar"
-                ? "ابحث بالاسم، الخامة، أو اللون..."
-                : "Search by fabric, material, or color..."
-            }
-            aria-label={locale === "ar" ? "بحث في الأقمشة" : "Search fabrics"}
-            style={{
-              width: "100%",
-              paddingInlineStart: 38,
-              paddingInlineEnd: searchQuery ? 36 : 12,
-              paddingTop: 10,
-              paddingBottom: 10,
-              borderRadius: "var(--radius-sm)",
-              border: "1px solid var(--border)",
-              backgroundColor: "var(--bg-card)",
-              color: "var(--fg)",
-            }}
+            placeholder={isAr ? "ابحث بالاسم، الخامة، أو اللون..." : "Search by fabric, material, or color..."}
+            aria-label={isAr ? "بحث في الأقمشة" : "Search fabrics"}
           />
           {searchQuery && (
-            <button
-              type="button"
-              onClick={clearSearch}
-              aria-label={locale === "ar" ? "مسح البحث" : "Clear search"}
-              style={{
-                position: "absolute",
-                insetInlineEnd: 8,
-                background: "none",
-                border: "none",
-                color: "var(--fg-muted)",
-                cursor: "pointer",
-                display: "flex",
-                padding: 4,
-              }}
-            >
+            <button type="button" className="ds-icon-btn browse-search__clear" onClick={clearSearch} aria-label={isAr ? "مسح البحث" : "Clear search"}>
               <XIcon size={16} />
             </button>
           )}
         </div>
-      </div>
+      </PageHeader>
 
-      <div className="divider-gold" style={{ marginTop: "0.5rem" }} />
-
-      {/* Mobile filter button */}
-      <div
-        style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}
-        className="mobile-filter-btn"
-      >
-        <span style={{ fontSize: "0.85rem", color: "var(--fg-muted)" }}>
-          {totalCount} {locale === "ar" ? "قماش" : "fabrics"}
-        </span>
-        <button
-          onClick={() => setMobileFilterOpen(true)}
-          style={{
-            background: "var(--bg-card)",
-            border: "1px solid var(--border)",
-            color: "var(--fg)",
-            borderRadius: "var(--radius-sm)",
-            padding: "0.5rem 1rem",
-            cursor: "pointer",
-            fontSize: "0.85rem",
-            display: "flex",
-            alignItems: "center",
-            gap: "0.45rem",
-            minHeight: 40,
-          }}
-        >
-          <SlidersIcon size={16} />
-          <span>{t(locale, "filterTitle")}</span>
-          {hasFilters && <span style={{ color: "var(--price)" }}>•</span>}
-        </button>
-      </div>
-
-      <div style={{ display: "flex", gap: "2rem", alignItems: "flex-start" }}>
-        {/* Sidebar */}
-        <FilterSidebar
-          filters={filters}
-          onChange={setFilters}
-          options={options}
-          mobileOpen={mobileFilterOpen}
-          onClose={() => setMobileFilterOpen(false)}
-        />
-
-        {/* Main content */}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          {loading && (
-            <p style={{ color: "var(--fg-muted)", textAlign: "center", padding: "3rem" }}>
-              {t(locale, "loading")}
-            </p>
-          )}
-
-          {!loading && loadError && (
-            <p role="alert" style={{ color: "#e55", textAlign: "center", padding: "1rem" }}>
-              {loadError}
-            </p>
-          )}
-          {!loading && !loadError && filtered.length === 0 && (
-            <p style={{ color: "var(--fg-muted)", textAlign: "center", padding: "3rem" }}>
-              {t(locale, "noResults")}
-            </p>
-          )}
-
-          {/* Unified continuous product grid */}
-          {!loading && filtered.length > 0 && (
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(210px, 1fr))",
-                gap: "1.75rem 1.25rem",
-              }}
-            >
-              {filtered.map((f, index) => (
-                <FabricCard key={f.id} fabric={f} priority={index < 2} sizes={GRID_SIZES} />
+      <div className="ds-container">
+        {/* Category pills + filter button */}
+        <div className="browse-bar">
+          <div className="browse-cats" role="group" aria-label={t(locale, "filterCategory")}>
+            <div className="ds-tabs">
+              <button type="button" className="ds-tab" aria-pressed={activeCategory === ""} onClick={() => pickCategory("")}>
+                {isAr ? "الكل" : "All"}
+              </button>
+              {CATEGORIES.map((c) => (
+                <button key={c.key} type="button" className="ds-tab" aria-pressed={activeCategory === c.key} onClick={() => pickCategory(c.key)}>
+                  {isAr ? c.labelAr : c.labelEn}
+                </button>
               ))}
             </div>
-          )}
-          {!loading && fabrics.length < totalCount && (
-            <div style={{ display: "flex", justifyContent: "center", marginTop: "2rem" }}>
-              <button
-                type="button"
-                onClick={loadMore}
-                disabled={loadingMore}
-                style={{
-                  background: "var(--bg-card)",
-                  border: "1px solid var(--border)",
-                  color: "var(--fg)",
-                  borderRadius: "var(--radius-sm)",
-                  padding: "0.6rem 1.5rem",
-                  cursor: loadingMore ? "wait" : "pointer",
-                  fontSize: "0.85rem",
-                }}
-              >
-                {loadingMore ? t(locale, "loading") : locale === "ar" ? "عرض المزيد" : "Load more"}
-              </button>
-            </div>
-          )}
+          </div>
+          <div className="browse-bar__end">
+            <span className="ds-label browse-count" aria-live="polite">
+              {totalCount} {isAr ? "قماش" : "fabrics"}
+            </span>
+            <button type="button" className="ds-btn ds-btn--ghost ds-btn--sm browse-filter-btn" onClick={() => setMobileFilterOpen(true)} aria-haspopup="dialog">
+              <SlidersIcon size={16} />
+              <span>{t(locale, "filterTitle")}</span>
+              {hasFilters && <span className="browse-filter-btn__count">{activeCount}</span>}
+            </button>
+          </div>
+        </div>
+
+        <div className="browse-layout">
+          <FilterSidebar
+            filters={filters}
+            onChange={setFilters}
+            options={options}
+            mobileOpen={mobileFilterOpen}
+            onClose={() => setMobileFilterOpen(false)}
+            resultCount={totalCount}
+          />
+
+          <div className={`browse-main ds-view${refreshing ? " is-leaving" : ""}`} aria-busy={refreshing || loading}>
+            {loading && <p className="browse-msg">{t(locale, "loading")}</p>}
+
+            {!loading && loadError && (
+              <p role="alert" className="browse-msg" style={{ color: "var(--color-error)" }}>
+                {loadError}
+              </p>
+            )}
+            {!loading && !loadError && filtered.length === 0 && (
+              <div className="ds-card browse-empty">
+                <p className="ds-body">{t(locale, "noResults")}</p>
+                {hasFilters && (
+                  <button type="button" className="ds-btn ds-btn--action" onClick={() => setFilters({ colors: [], patterns: [], materials: [], categories: [] })}>
+                    {t(locale, "filterClear")}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {!loading && filtered.length > 0 && (
+              <div className="browse-grid" data-stagger="" key={shownKey}>
+                {filtered.map((f, index) => (
+                  <ProductCard key={f.id} fabric={f} eager={index < 2} sizes={GRID_SIZES} />
+                ))}
+              </div>
+            )}
+            {!loading && fabrics.length < totalCount && (
+              <div className="browse-more">
+                <button type="button" className="ds-btn ds-btn--ghost" onClick={loadMore} disabled={loadingMore} aria-busy={loadingMore}>
+                  {loadingMore ? t(locale, "loading") : isAr ? "عرض المزيد" : "Load more"}
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      <style>{`
+      <style jsx global>{`
+        .browse-search { position: relative; width: min(420px, 100%); display: flex; align-items: center; }
+        .browse-search__icon { position: absolute; inset-inline-start: 18px; color: var(--text-soft); display: flex; pointer-events: none; }
+        .browse-search input {
+          width: 100%;
+          min-height: 48px;
+          padding-inline: 46px 48px;
+          border-radius: var(--r-pill);
+          border: 1px solid var(--hairline);
+          background: var(--surface-raised);
+          color: var(--text-strong);
+          font-size: 15px;
+        }
+        .browse-search input:focus { outline: none; border-color: var(--border); }
+        .browse-search input:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+        .browse-search input::-webkit-search-cancel-button { display: none; }
+        .browse-search__clear { position: absolute; inset-inline-end: 2px; color: var(--text-soft); }
+
+        .browse-bar { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
+        .browse-cats { overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); }
+        .browse-cats::-webkit-scrollbar { display: none; }
+        .browse-cats .ds-tabs { flex-wrap: nowrap; }
+        .browse-cats .ds-tab { white-space: nowrap; }
+        .browse-bar__end { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .browse-count { color: var(--text-soft); }
+        .browse-filter-btn { min-height: 44px; }
+        .browse-filter-btn__count {
+          min-width: 22px;
+          height: 22px;
+          padding: 0 6px;
+          border-radius: var(--r-pill);
+          background: var(--action-bg);
+          color: var(--action-fg);
+          font-size: 12px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .browse-layout { display: flex; gap: 32px; align-items: flex-start; }
+        .browse-main { flex: 1; min-width: 0; }
+        .browse-grid { display: grid; gap: var(--card-gap); grid-template-columns: 1fr; }
+        @media (min-width: 380px) { .browse-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+        @media (min-width: 640px) { .browse-grid { gap: var(--card-gap); } }
+        @media (min-width: 900px) { .browse-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        @media (min-width: 1400px) { .browse-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+        .browse-msg { color: var(--text-soft); text-align: center; padding: 48px 16px; }
+        .browse-empty { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; padding-block: 48px; }
+        .browse-more { display: flex; justify-content: center; margin-top: 40px; }
         @media (min-width: 768px) {
-          .mobile-filter-btn { display: none !important; }
+          .browse-bar { flex-direction: row; align-items: center; justify-content: space-between; }
+          .browse-cats { margin-inline: 0; padding-inline: 0; }
+          .browse-bar__end { gap: 16px; }
+        }
+        @media (min-width: 1024px) {
+          .browse-filter-btn { display: none; }
         }
       `}</style>
     </div>

@@ -3,13 +3,15 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLang } from "@/lib/preferences/preferences";
-import { useCart } from "@/features/cart/cart-context";
+import { useCartUI } from "@/features/cart/cart-ui";
 import { t } from "@/lib/i18n";
 import { formatPrice } from "@/lib/format";
 import SizeGuideModal from "@/features/catalog/components/SizeGuideModal";
 import { sizeGuide } from "@/features/catalog/data/size-guide";
 import type { Fabric, FabricSummary } from "@/features/catalog/types";
-import FabricCard from "@/features/catalog/components/FabricCard";
+import ProductCard from "@/features/catalog/components/ProductCard";
+import Carousel from "@/components/ui/Carousel";
+import { SectionTitle } from "@/components/ui/Accent";
 import { handleImageError, responsiveImage, thumbnailSrc } from "@/lib/images";
 import {
   CheckIcon,
@@ -48,7 +50,7 @@ function initialGarment(fabric: Fabric) {
  */
 export default function FabricDetail({ fabric, similar }: { fabric: Fabric; similar: FabricSummary[] }) {
   const { locale } = useLang();
-  const { addItem } = useCart();
+  const { addAndShow } = useCartUI();
 
   const [activePhoto, setActivePhoto] = useState(0);
   const [meters, setMeters] = useState(3.2);
@@ -78,558 +80,354 @@ export default function FabricDetail({ fabric, similar }: { fabric: Fabric; simi
   const currentImgSrc = fabric.photos[activePhoto]?.src ?? "/demo/fabric-draped-placeholder.svg";
   const mainImage = responsiveImage(currentImgSrc);
 
-  function handleAddToCart() {
+  function handleAddToCart(e: React.MouseEvent<HTMLButtonElement>) {
     if (!fabric) return;
-    addItem({
+    addAndShow({
       fabricId: fabric.id,
       fabricNameAr: fabric.nameAr,
       fabricNameEn: fabric.nameEn,
       meters,
       pricePerMeter: fabric.pricePerMeter,
-    });
+    }, e.currentTarget);
     setAdded(true);
     setTimeout(() => setAdded(false), 2500);
   }
 
+  const tags = [
+    isAr ? fabric.categoryLabel.ar : fabric.categoryLabel.en,
+    isAr ? fabric.materialLabel.ar : fabric.materialLabel.en,
+    isAr ? fabric.patternLabel.ar : fabric.patternLabel.en,
+    isAr ? fabric.colorLabel.ar : fabric.colorLabel.en,
+  ];
+  const enter = (i: number) => ({ "--i": i } as React.CSSProperties);
+
   return (
-    <div style={{ maxWidth: 1200, margin: "0 auto", padding: "1.5rem 1.5rem 3rem" }}>
-      {/* Breadcrumbs */}
-      <nav
-        aria-label="Breadcrumb"
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          gap: "0.45rem",
-          fontSize: "0.8rem",
-          color: "var(--fg-muted)",
-          marginBottom: "1.5rem",
-        }}
-      >
-        <Link href="/" style={{ color: "var(--fg-muted)" }}>
-          {t(locale, "home")}
-        </Link>
-        <span aria-hidden="true">/</span>
-        <Link href="/fabrics" style={{ color: "var(--fg-muted)" }}>
-          {t(locale, "fabrics")}
-        </Link>
-        <span aria-hidden="true">/</span>
-        <span style={{ color: "var(--fg-muted)" }}>
-          {isAr ? fabric.categoryLabel.ar : fabric.categoryLabel.en}
-        </span>
-        <span aria-hidden="true">/</span>
-        <span style={{ color: "var(--fg)", fontWeight: 500 }}>{name}</span>
-      </nav>
+    <div className="ds-page fabric">
+      <div className="ds-container">
+        {/* Breadcrumbs */}
+        <nav aria-label={isAr ? "مسار التنقل" : "Breadcrumb"} className="fabric__crumbs ds-enter" style={enter(0)}>
+          <Link href="/" className="ds-link">{t(locale, "home")}</Link>
+          <span aria-hidden="true">/</span>
+          <Link href="/fabrics" className="ds-link">{t(locale, "fabrics")}</Link>
+          <span aria-hidden="true">/</span>
+          <Link href={`/fabrics?category=${fabric.category}`} className="ds-link">
+            {isAr ? fabric.categoryLabel.ar : fabric.categoryLabel.en}
+          </Link>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page" className="fabric__crumb-current">{name}</span>
+        </nav>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "3rem" }} className="detail-grid">
-        {/* ── Photos + Zoom ─────────────────────────────────── */}
-        <div>
-          <div
-            onClick={() => setZoomOpen(true)}
-            role="button"
-            tabIndex={0}
-            aria-label={isAr ? "تكبير صورة القماش" : "Zoom fabric photo"}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") setZoomOpen(true);
-            }}
-            style={{
-              position: "relative",
-              backgroundColor: "var(--bg-card)",
-              borderRadius: "var(--radius-sm)",
-              overflow: "hidden",
-              aspectRatio: "4/5",
-              marginBottom: "0.75rem",
-              cursor: "zoom-in",
-            }}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={mainImage.src}
-              srcSet={mainImage.srcSet}
-              sizes={mainImage.srcSet ? "(max-width: 767px) 100vw, 560px" : undefined}
-              alt={fabric.photos[activePhoto]?.alt ?? name}
-              className="detail-main-img"
-              // The main photo is the page's largest element: fetch it first.
-              fetchPriority="high"
-              decoding="async"
-              style={{
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-                transition: "transform 0.5s ease",
-              }}
-              onError={(e) => handleImageError(e, currentImgSrc,
-                  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='500' viewBox='0 0 400 500'%3E%3Crect fill='%233B3A22' width='400' height='500'/%3E%3Ctext x='50%25' y='50%25' fill='%23D6D0BC' text-anchor='middle' dy='.35em' font-size='16' font-family='serif'%3EAl-Mostafa%3C/text%3E%3C/svg%3E")}
-            />
-
-            {/* Zoom cue badge */}
-            <span
-              style={{
-                position: "absolute",
-                bottom: 12,
-                insetInlineEnd: 12,
-                backgroundColor: "rgba(0,0,0,0.55)",
-                color: "#EFEEEC",
-                padding: "6px 10px",
-                borderRadius: "var(--radius-sm)",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                fontSize: "0.75rem",
-                backdropFilter: "blur(4px)",
-              }}
-            >
-              <MagnifyingGlassIcon size={14} />
-              <span>{isAr ? "تكبير" : "Zoom"}</span>
-            </span>
-          </div>
-
-          {/* Thumbnail strip */}
-          {fabric.photos.length > 1 && (
-            <div style={{ display: "flex", gap: "0.5rem", overflowX: "auto", paddingBottom: "0.25rem" }}>
-              {fabric.photos.map((ph, i) => (
-                <button
-                  key={i}
-                  onClick={() => setActivePhoto(i)}
-                  style={{
-                    flexShrink: 0,
-                    width: 72,
-                    height: 90,
-                    padding: 0,
-                    border: `2px solid ${i === activePhoto ? "var(--price)" : "var(--border-subtle)"}`,
-                    borderRadius: "var(--radius-sm)",
-                    overflow: "hidden",
-                    cursor: "pointer",
-                    background: "var(--bg-card)",
-                    transition: "border-color 0.25s ease",
-                  }}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={thumbnailSrc(ph.src)}
-                    alt={ph.alt}
-                    loading="lazy"
-                    decoding="async"
-                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                    onError={(e) => {
-                      const img = e.target as HTMLImageElement;
-                      if (img.src.endsWith(ph.src)) img.style.opacity = "0.3";
-                      else img.src = ph.src;
-                    }}
-                  />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* ── Info panel ───────────────────────────────── */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "1.35rem" }}>
-          {/* Name & classification */}
-          <div>
-            <h1
-              style={{
-                color: "var(--fg)",
-                fontSize: "clamp(1.5rem, 3vw, 2rem)",
-                fontWeight: 500,
-                letterSpacing: "0.02em",
-                marginBottom: "0.6rem",
-              }}
-            >
-              {name}
-            </h1>
-            <div style={{ display: "flex", gap: "0.45rem", flexWrap: "wrap" }}>
-              {[
-                isAr ? fabric.categoryLabel.ar : fabric.categoryLabel.en,
-                isAr ? fabric.materialLabel.ar : fabric.materialLabel.en,
-                isAr ? fabric.patternLabel.ar : fabric.patternLabel.en,
-                isAr ? fabric.colorLabel.ar : fabric.colorLabel.en,
-              ].map((tag) => (
-                <span
-                  key={tag}
-                  style={{
-                    background: "var(--bg-card)",
-                    color: "var(--fg-muted)",
-                    fontSize: "0.74rem",
-                    padding: "4px 10px",
-                    borderRadius: "2px",
-                    border: "1px solid var(--border-subtle)",
-                  }}
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          <div className="divider-gold" style={{ margin: "0" }} />
-
-          {/* Price & Availability */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.75rem" }}>
-            <div>
-              <p style={{ color: "var(--fg-muted)", fontSize: "0.74rem", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: "0.2rem" }}>
-                {t(locale, "pricePerMeter")}
-              </p>
-              <p style={{ color: "var(--price)", fontSize: "1.35rem", fontWeight: 500 }}>
-                {hasPrice ? formatPrice(fabric.pricePerMeter, locale) : t(locale, "demoPrice")}
-              </p>
-            </div>
-
-            <span
-              style={{
-                background: "var(--bg-card)",
-                border: "1px solid var(--border-subtle)",
-                borderRadius: "var(--radius-sm)",
-                padding: "0.45rem 0.9rem",
-                fontSize: "0.82rem",
-                color: "var(--fg-body)",
-              }}
-            >
-              {hasStock
-                ? `${t(locale, "stockLeft")}: ${fabric.stockMeters} ${t(locale, "meters")}`
-                : t(locale, "demoStock")}
-            </span>
-          </div>
-
-          {/* Description */}
-          <p style={{ color: "var(--fg-body)", lineHeight: 1.75, fontSize: "0.95rem" }}>{desc}</p>
-
-          {/* Technical Fabric Specifications (hidden when none were entered) */}
-          {specs.length > 0 && (
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: "0.65rem",
-              backgroundColor: "var(--bg-card)",
-              border: "1px solid var(--border-subtle)",
-              borderRadius: "var(--radius-sm)",
-              padding: "0.9rem 1rem",
-            }}
-          >
-            {specs.map((spec) => (
-              <div key={spec.label}>
-                <p style={{ fontSize: "0.72rem", color: "var(--fg-muted)", marginBottom: "2px" }}>
-                  {spec.label}
-                </p>
-                <p style={{ fontSize: "0.86rem", color: "var(--fg)", fontWeight: 500 }}>
-                  {spec.value}
-                </p>
-              </div>
-            ))}
-          </div>
-          )}
-
-          <div className="divider-gold" style={{ margin: "0" }} />
-
-          {/* ── Quantity Helper (Modern Pills + Integrated Stepper) ── */}
-          <div>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.85rem" }}>
-              <h2 style={{ color: "var(--fg)", fontSize: "0.98rem", fontWeight: 600 }}>
-                {t(locale, "howMuch")}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setSizeOpen(true)}
-                style={{
-                  background: "none",
-                  border: "none",
-                  color: "var(--price)",
-                  cursor: "pointer",
-                  fontSize: "0.8rem",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "5px",
-                  textDecoration: "underline",
-                }}
-              >
-                <RulerIcon size={15} />
-                <span>{t(locale, "sizeGuide")}</span>
-              </button>
-            </div>
-
-            {/* Garment pill selector */}
-            <label style={labelStyle}>{t(locale, "garmentUse")}</label>
-            <div style={{ display: "flex", gap: "0.45rem", flexWrap: "wrap", marginBottom: "1rem" }}>
-              {sizeGuide.categories.map((c) => {
-                const active = garment === c.key;
-                return (
-                  <button
-                    key={c.key}
-                    type="button"
-                    onClick={() => setGarment(c.key)}
-                    style={{
-                      padding: "0.45rem 0.85rem",
-                      borderRadius: "var(--radius-sm)",
-                      border: `1px solid ${active ? "var(--btn-bg)" : "var(--border)"}`,
-                      backgroundColor: active ? "var(--btn-bg)" : "transparent",
-                      color: active ? "var(--btn-fg)" : "var(--fg-body)",
-                      fontSize: "0.82rem",
-                      fontWeight: active ? 600 : 400,
-                      cursor: "pointer",
-                      transition: "all 0.2s ease",
-                    }}
-                  >
-                    {isAr ? c.labelAr : c.labelEn}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Size pill selector */}
-            <label style={labelStyle}>{t(locale, "chooseSize")}</label>
-            <div style={{ display: "flex", gap: "0.45rem", flexWrap: "wrap", marginBottom: "1.1rem" }}>
-              {activeCat.sizes.map((s) => {
-                const active = size === s.size;
-                return (
-                  <button
-                    key={s.size}
-                    type="button"
-                    onClick={() => setSize(s.size)}
-                    style={{
-                      padding: "0.4rem 0.7rem",
-                      borderRadius: "var(--radius-sm)",
-                      border: `1px solid ${active ? "var(--btn-bg)" : "var(--border)"}`,
-                      backgroundColor: active ? "var(--btn-bg)" : "transparent",
-                      color: active ? "var(--btn-fg)" : "var(--fg-body)",
-                      fontSize: "0.78rem",
-                      fontWeight: active ? 600 : 400,
-                      cursor: "pointer",
-                      transition: "all 0.2s ease",
-                    }}
-                  >
-                    {s.size}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Integrated Stepper */}
-            <label style={labelStyle}>{t(locale, "metersQty")}</label>
-            <div style={{ display: "flex", alignItems: "center", gap: "1rem", flexWrap: "wrap" }}>
-              <div
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  border: "1px solid var(--border)",
-                  borderRadius: "var(--radius-sm)",
-                  backgroundColor: "var(--bg-card)",
-                  overflow: "hidden",
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setMeters((m) => Math.max(0.5, +(m - 0.5).toFixed(1)))}
-                  aria-label={isAr ? "تقليل الكمية" : "Decrease quantity"}
-                  style={stepperBtn}
-                >
-                  <MinusIcon size={15} />
-                </button>
-                <span
-                  style={{
-                    minWidth: 68,
-                    textAlign: "center",
-                    fontSize: "0.95rem",
-                    fontWeight: 600,
-                    color: "var(--fg)",
-                    padding: "0 0.5rem",
-                  }}
-                >
-                  {meters} {isAr ? "م" : "m"}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setMeters((m) => +(m + 0.5).toFixed(1))}
-                  aria-label={isAr ? "زيادة الكمية" : "Increase quantity"}
-                  style={stepperBtn}
-                >
-                  <PlusIcon size={15} />
-                </button>
-              </div>
-
-              <span style={{ color: "var(--fg-muted)", fontSize: "0.78rem" }}>
-                {t(locale, "minCut")}
-              </span>
-            </div>
-
-            {/* Total price */}
-            <div
-              style={{
-                marginTop: "1rem",
-                background: "var(--bg-card)",
-                border: "1px solid var(--border-subtle)",
-                borderRadius: "var(--radius-sm)",
-                padding: "0.75rem 1rem",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
-            >
-              <span style={{ color: "var(--fg-muted)", fontSize: "0.82rem" }}>
-                {t(locale, "totalPrice")}
-              </span>
-              <span style={{ color: "var(--price)", fontSize: "1.1rem", fontWeight: 600 }}>
-                {totalPrice ? totalPrice : t(locale, "demoPrice")}
-              </span>
-            </div>
-          </div>
-
-          {/* Primary + Secondary CTAs */}
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
+        <div className="fabric__grid">
+          {/* ── Photos + Zoom ── */}
+          <div className="fabric__gallery ds-enter" style={enter(1)}>
             <button
-              onClick={handleAddToCart}
-              style={{
-                width: "100%",
-                minHeight: 50,
-                background: added ? "rgba(100,200,100,0.18)" : "var(--btn-bg)",
-                color: added ? "#6fca6f" : "var(--btn-fg)",
-                border: added ? "1px solid #6fca6f" : "none",
-                borderRadius: "var(--radius-sm)",
-                padding: "0.9rem 1rem",
-                fontSize: "0.95rem",
-                letterSpacing: "0.06em",
-                textTransform: "uppercase",
-                cursor: "pointer",
-                fontWeight: 600,
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "8px",
-                transition: "all 0.25s ease",
-              }}
+              type="button"
+              className="ds-media fabric__main"
+              onClick={() => setZoomOpen(true)}
+              aria-label={isAr ? "تكبير صورة القماش" : "Zoom fabric photo"}
             >
-              {added && <CheckIcon size={18} />}
-              <span>{added ? (isAr ? "أُضيف للسلة" : "Added to Cart") : t(locale, "addToCart")}</span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                key={currentImgSrc}
+                src={mainImage.src}
+                srcSet={mainImage.srcSet}
+                sizes={mainImage.srcSet ? "(max-width: 899px) 100vw, 600px" : undefined}
+                alt={fabric.photos[activePhoto]?.alt ?? name}
+                className="fabric__main-img"
+                // The main photo is the page's largest element: fetch it first.
+                fetchPriority="high"
+                decoding="async"
+                onError={(e) => handleImageError(e, currentImgSrc,
+                    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='500' viewBox='0 0 400 500'%3E%3Crect fill='%233B3A22' width='400' height='500'/%3E%3Ctext x='50%25' y='50%25' fill='%23D6D0BC' text-anchor='middle' dy='.35em' font-size='16' font-family='serif'%3EAl-Mostafa%3C/text%3E%3C/svg%3E")}
+              />
+              <span className="ds-badge ds-frost-img fabric__zoom-cue" aria-hidden="true">
+                <MagnifyingGlassIcon size={14} />
+                <span>{isAr ? "تكبير" : "Zoom"}</span>
+              </span>
             </button>
 
-            <Link
-              href={`/contact?type=tailoring&fabric=${encodeURIComponent(name)}`}
-              style={{
-                width: "100%",
-                minHeight: 46,
-                background: "transparent",
-                color: "var(--fg)",
-                border: "1px solid var(--border)",
-                borderRadius: "var(--radius-sm)",
-                padding: "0.75rem 1rem",
-                fontSize: "0.88rem",
-                fontWeight: 500,
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                textAlign: "center",
-                transition: "background-color 0.2s ease",
-              }}
-            >
-              {isAr ? "اطلب تفصيل أو استفسر عن السعر" : "Request Tailoring or Price Inquiry"}
-            </Link>
+            {fabric.photos.length > 1 && (
+              <div className="fabric__thumbs" role="group" aria-label={isAr ? "صور القماش" : "Fabric photos"}>
+                {fabric.photos.map((ph, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    className="fabric__thumb"
+                    aria-pressed={i === activePhoto}
+                    aria-label={`${isAr ? "صورة" : "Photo"} ${i + 1}`}
+                    onClick={() => setActivePhoto(i)}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={thumbnailSrc(ph.src)}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      onError={(e) => {
+                        const img = e.target as HTMLImageElement;
+                        if (img.src.endsWith(ph.src)) img.style.opacity = "0.3";
+                        else img.src = ph.src;
+                      }}
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* ── Info panel ── */}
+          <div className="fabric__info">
+            <div className="fabric__tags ds-enter" style={enter(2)}>
+              {tags.map((tag) => (
+                <span key={tag} className="ds-badge ds-badge--frost">{tag}</span>
+              ))}
+            </div>
+            <h1 className="ds-page-title fabric__title ds-enter" style={enter(3)}>{name}</h1>
+
+            <div className="fabric__price-row ds-enter" style={enter(4)}>
+              <div>
+                <p className="ds-label fabric__muted">{t(locale, "pricePerMeter")}</p>
+                <p className="ds-price fabric__price">
+                  {hasPrice ? formatPrice(fabric.pricePerMeter, locale) : t(locale, "demoPrice")}
+                </p>
+              </div>
+              <span className="ds-badge ds-badge--frost fabric__stock">
+                {hasStock
+                  ? `${t(locale, "stockLeft")}: ${fabric.stockMeters} ${t(locale, "meters")}`
+                  : t(locale, "demoStock")}
+              </span>
+            </div>
+
+            {desc && <p className="ds-body fabric__desc ds-enter" style={enter(5)}>{desc}</p>}
+
+            {/* Specifications (hidden when none were entered) */}
+            {specs.length > 0 && (
+              <dl className="ds-card fabric__specs ds-enter" style={enter(6)}>
+                {specs.map((spec) => (
+                  <div key={spec.label}>
+                    <dt className="ds-label fabric__muted">{spec.label}</dt>
+                    <dd>{spec.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+
+            {/* ── Quantity helper ── */}
+            <section className="ds-card fabric__qty ds-enter" style={enter(6)} aria-labelledby="qty-title">
+              <div className="fabric__qty-head">
+                <h2 id="qty-title" className="ds-card-title">{t(locale, "howMuch")}</h2>
+                <button type="button" className="ds-link fabric__guide-btn" onClick={() => setSizeOpen(true)} aria-haspopup="dialog">
+                  <RulerIcon size={16} />
+                  <span>{t(locale, "sizeGuide")}</span>
+                </button>
+              </div>
+
+              <div className="ds-field">
+                <span className="ds-field-label" id="garment-label">{t(locale, "garmentUse")}</span>
+                <div className="ds-tabs ds-tabs--chips fabric__pills" role="group" aria-labelledby="garment-label">
+                  {sizeGuide.categories.map((c) => (
+                    <button key={c.key} type="button" className="ds-tab" aria-pressed={garment === c.key} onClick={() => setGarment(c.key)}>
+                      {isAr ? c.labelAr : c.labelEn}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="ds-field">
+                <span className="ds-field-label" id="size-label">{t(locale, "chooseSize")}</span>
+                <div className="ds-tabs ds-tabs--chips fabric__pills" role="group" aria-labelledby="size-label" key={garment}>
+                  {activeCat.sizes.map((s) => (
+                    <button key={s.size} type="button" className="ds-tab" aria-pressed={size === s.size} onClick={() => setSize(s.size)}>
+                      {s.size}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="ds-field">
+                <span className="ds-field-label" id="meters-label">{t(locale, "metersQty")}</span>
+                <div className="fabric__stepper-row">
+                  <div className="fabric__stepper" role="group" aria-labelledby="meters-label">
+                    <button
+                      type="button"
+                      className="ds-icon-btn"
+                      onClick={() => setMeters((m) => Math.max(0.5, +(m - 0.5).toFixed(1)))}
+                      aria-label={isAr ? "تقليل الكمية" : "Decrease quantity"}
+                    >
+                      <MinusIcon size={15} />
+                    </button>
+                    <span aria-live="polite">
+                      {meters} {isAr ? "م" : "m"}
+                    </span>
+                    <button
+                      type="button"
+                      className="ds-icon-btn"
+                      onClick={() => setMeters((m) => +(m + 0.5).toFixed(1))}
+                      aria-label={isAr ? "زيادة الكمية" : "Increase quantity"}
+                    >
+                      <PlusIcon size={15} />
+                    </button>
+                  </div>
+                  <span className="ds-field-hint">{t(locale, "minCut")}</span>
+                </div>
+              </div>
+
+              <div className="fabric__total">
+                <span>{t(locale, "totalPrice")}</span>
+                <span className="ds-price">{totalPrice ? totalPrice : t(locale, "demoPrice")}</span>
+              </div>
+
+              <div className="fabric__ctas">
+                <button type="button" onClick={handleAddToCart} className={`ds-btn ds-btn--action fabric__add${added ? " is-added" : ""}`}>
+                  {added ? <CheckIcon size={18} /> : <PlusIcon size={16} />}
+                  <span>{added ? (isAr ? "أُضيف للسلة" : "Added to Cart") : t(locale, "addToCart")}</span>
+                </button>
+                <Link href={`/contact?type=tailoring&fabric=${encodeURIComponent(name)}`} className="ds-btn ds-btn--ghost fabric__inquiry">
+                  {isAr ? "اطلب تفصيل أو استفسر عن السعر" : "Request Tailoring or Price Inquiry"}
+                </Link>
+              </div>
+            </section>
           </div>
         </div>
+
+        {/* ── Similar fabrics (one indexed query on the server; nothing extra is fetched) ── */}
+        {similar.length > 0 && (
+          <section className="ds-section" aria-labelledby="similar-heading">
+            <div className="ds-section-head">
+              <SectionTitle id="similar-heading" lines={isAr ? ["أقمشة", "*مشابهة*"] : ["Similar", "*fabrics*"]} />
+            </div>
+            <Carousel
+              rtl={isAr}
+              trackClassName="ds-track--products"
+              prevLabel={isAr ? "القماش السابق" : "Previous fabric"}
+              nextLabel={isAr ? "القماش التالي" : "Next fabric"}
+              ariaLabel={isAr ? "أقمشة مشابهة" : "Similar fabrics"}
+            >
+              {similar.map((f) => (
+                <ProductCard key={f.id} fabric={f} />
+              ))}
+            </Carousel>
+          </section>
+        )}
       </div>
 
       {/* Size Guide Modal */}
       <SizeGuideModal open={sizeOpen} onClose={() => setSizeOpen(false)} />
 
-      {/* Zoom Lightbox Modal */}
+      {/* Zoom Lightbox */}
       {zoomOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label={isAr ? "عرض مكبر للقماش" : "Zoomed fabric view"}
           onClick={() => setZoomOpen(false)}
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 2500,
-            backgroundColor: "rgba(0,0,0,0.88)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: "1.5rem",
-            cursor: "zoom-out",
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setZoomOpen(false);
           }}
+          className="fabric__lightbox"
         >
           <button
             type="button"
             onClick={() => setZoomOpen(false)}
             aria-label={t(locale, "close")}
-            style={{
-              position: "absolute",
-              top: 20,
-              insetInlineEnd: 20,
-              background: "rgba(255,255,255,0.12)",
-              border: "none",
-              color: "#EFEEEC",
-              borderRadius: "50%",
-              width: 44,
-              height: 44,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              cursor: "pointer",
-            }}
+            className="ds-icon-btn ds-frost-img fabric__lightbox-close"
+            autoFocus
           >
             <XIcon size={22} />
           </button>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={currentImgSrc}
-            alt={name}
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              maxWidth: "92vw",
-              maxHeight: "88vh",
-              objectFit: "contain",
-              borderRadius: "var(--radius-sm)",
-              cursor: "default",
-            }}
-          />
+          <img src={currentImgSrc} alt={name} onClick={(e) => e.stopPropagation()} />
         </div>
       )}
 
-      {/* ── Similar fabrics (one indexed query on the server; nothing extra is fetched) ── */}
-      {similar.length > 0 && (
-        <section style={{ marginTop: "4rem" }} aria-labelledby="similar-heading">
-          <h2 id="similar-heading" style={{ color: "var(--fg)", fontSize: "1.3rem", fontWeight: 400, letterSpacing: "0.04em", marginBottom: "1.25rem" }}>
-            {isAr ? "أقمشة مشابهة" : "Similar fabrics"}
-          </h2>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: "1.5rem 1rem" }}>
-            {similar.map((f) => (
-              <FabricCard key={f.id} fabric={f} sizes="(max-width: 600px) 50vw, 240px" />
-            ))}
-          </div>
-        </section>
-      )}
-
-      <style>{`
-        .detail-main-img:hover {
-          transform: scale(1.04);
+      <style jsx global>{`
+        .fabric__crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 14px; color: var(--text-soft); padding-block: 16px 24px; }
+        .fabric__crumbs .ds-link { color: var(--text-soft); min-height: 44px; min-width: 44px; justify-content: center; display: inline-flex; align-items: center; }
+        .fabric__crumb-current { color: var(--text-strong); font-weight: var(--w-medium); }
+        .fabric__grid { display: grid; gap: 32px; align-items: start; }
+        @media (min-width: 900px) {
+          .fabric__grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 56px; }
+          .fabric__gallery { position: sticky; top: calc(var(--nav-h) + var(--nav-top) + 24px); }
         }
-        @media (max-width: 767px) {
-          .detail-grid { grid-template-columns: 1fr !important; gap: 2rem !important; }
+        .fabric__gallery { display: flex; flex-direction: column; gap: 12px; }
+        .fabric__main {
+          position: relative;
+          display: block;
+          width: 100%;
+          aspect-ratio: 4 / 5;
+          padding: 0;
+          border: 0;
+          border-radius: var(--r-panel);
+          overflow: hidden;
+          cursor: zoom-in;
+          background: var(--surface-raised);
+        }
+        .fabric__main-img { width: 100%; height: 100%; object-fit: cover; transition: transform 500ms var(--ease-out); animation: ds-fade-in var(--d-state) var(--ease-out) both; }
+        @keyframes ds-fade-in { from { opacity: 0; } to { opacity: 1; } }
+        @media (hover: hover) { .fabric__main:hover .fabric__main-img { transform: scale(1.04); } }
+        .fabric__main:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+        .fabric__zoom-cue { position: absolute; bottom: 16px; inset-inline-end: 16px; gap: 6px; min-height: 32px; padding: 0 12px; }
+        .fabric__thumbs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+        .fabric__thumbs::-webkit-scrollbar { display: none; }
+        .fabric__thumb {
+          flex-shrink: 0;
+          width: 72px;
+          height: 90px;
+          padding: 0;
+          border-radius: var(--r-small);
+          overflow: hidden;
+          border: 0;
+          background: var(--surface-raised);
+          cursor: pointer;
+          opacity: 0.55;
+          transition: opacity var(--d-state) var(--ease-in-out);
+        }
+        .fabric__thumb[aria-pressed="true"] { opacity: 1; box-shadow: 0 0 0 2px var(--text-strong); }
+        .fabric__thumb img { width: 100%; height: 100%; object-fit: cover; }
+        .fabric__info { display: flex; flex-direction: column; gap: 20px; }
+        .fabric__tags { display: flex; flex-wrap: wrap; gap: 8px; }
+        .fabric__title { margin: 0; }
+        .fabric__muted { color: var(--text-soft); }
+        .fabric__price-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+        .fabric__price { font-size: 26px; margin-top: 4px; }
+        .fabric__stock { min-height: 32px; padding: 0 14px; }
+        .fabric__desc { color: var(--text); line-height: 1.75; }
+        .fabric__specs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 0; }
+        .fabric__specs dd { margin: 4px 0 0; color: var(--text-strong); font-size: 15px; font-weight: var(--w-medium); }
+        .fabric__qty { display: flex; flex-direction: column; gap: 20px; }
+        .fabric__qty-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .fabric__guide-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; background: none; border: 0; color: var(--text-strong); font-size: 14px; cursor: pointer; }
+        .fabric__pills { flex-wrap: wrap; align-self: flex-start; max-width: 100%; }
+        .fabric__pills .ds-tab { animation: ds-rise var(--d-state) var(--ease-out) both; --rise: 6px; }
+        .fabric__stepper-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+        .fabric__stepper { display: inline-flex; align-items: center; border: 1px solid var(--hairline); border-radius: var(--r-pill); background: var(--surface); }
+        .fabric__stepper span { min-width: 72px; text-align: center; font-size: 16px; font-weight: var(--w-medium); color: var(--text-strong); }
+        .fabric__total { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-top: 16px; border-top: 1px solid var(--hairline); color: var(--text); font-size: 15px; }
+        .fabric__total .ds-price { font-size: 22px; }
+        .fabric__ctas { display: flex; flex-direction: column; gap: 8px; }
+        .fabric__add, .fabric__inquiry { width: 100%; min-height: 52px; text-align: center; }
+        .fabric__add.is-added { background: color-mix(in srgb, var(--color-success) 18%, transparent); color: var(--color-success); border-color: var(--color-success); }
+        .fabric__lightbox {
+          position: fixed;
+          inset: 0;
+          z-index: 2500;
+          background: var(--scrim-strong);
+          -webkit-backdrop-filter: blur(8px);
+          backdrop-filter: blur(8px);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 24px;
+          cursor: zoom-out;
+          animation: ds-fade-in var(--d-state) var(--ease-out) both;
+        }
+        .fabric__lightbox img { max-width: 92vw; max-height: 88vh; object-fit: contain; border-radius: var(--r-card); cursor: default; animation: ds-rise var(--d-reveal) var(--ease-out) both; }
+        .fabric__lightbox-close { position: absolute; top: 20px; inset-inline-end: 20px; color: var(--paper); }
+        @media (prefers-reduced-motion: reduce) {
+          .fabric__main-img, .fabric__lightbox, .fabric__lightbox img, .fabric__pills .ds-tab { animation: none; }
+          .fabric__main-img, .fabric__thumb { transition: none; }
         }
       `}</style>
     </div>
   );
 }
-
-const labelStyle: React.CSSProperties = {
-  display: "block",
-  color: "var(--fg-muted)",
-  fontSize: "0.75rem",
-  textTransform: "uppercase",
-  letterSpacing: "0.07em",
-  marginBottom: "0.45rem",
-};
-
-const stepperBtn: React.CSSProperties = {
-  background: "transparent",
-  border: "none",
-  color: "var(--fg)",
-  width: 42,
-  height: 42,
-  cursor: "pointer",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-};

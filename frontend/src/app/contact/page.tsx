@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useLang } from "@/lib/preferences/preferences";
 import { t } from "@/lib/i18n";
 import { CheckIcon, ClockIcon, EnvelopeIcon, MapPinIcon } from "@/components/ui/Icons";
+import PageHeader from "@/components/ui/PageHeader";
 
 function ContactContent() {
   const { locale } = useLang();
@@ -56,177 +57,93 @@ function ContactContent() {
     setSent(true);
   }
 
-  return (
-    <div style={{ maxWidth: 960, margin: "0 auto", padding: "2rem 1.5rem 3.5rem" }}>
-      <h1 style={{ color: "var(--fg)", fontSize: "2rem", fontWeight: 400, letterSpacing: "0.06em", marginBottom: "0.5rem" }}>
-        {t(locale, "contactTitle")}
-      </h1>
-      <div className="divider-gold" />
+  const tabs = [
+    { key: "inquiry" as const, ar: "استفسار عام", en: "General Inquiry" },
+    { key: "tailoring" as const, ar: "حجز موعد / طلب تفصيل", en: "Tailoring Appointment" },
+  ];
+  const garments = [
+    { key: "suit", ar: "بدلة كاملة", en: "Full Suit" },
+    { key: "jacket", ar: "جاكيت", en: "Jacket" },
+    { key: "trousers", ar: "بنطلون", en: "Trousers" },
+    { key: "coat", ar: "معطف", en: "Coat" },
+  ];
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1.35fr", gap: "3rem" }} className="contact-grid">
+  return (
+    <div className="ds-page">
+      <PageHeader lines={isAr ? ["تواصل", "*معنا*"] : ["Contact", "*us*"]} />
+
+      <div className="ds-container contact-layout">
         {/* Contact info */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
-          <InfoBlock icon={<EnvelopeIcon size={20} />} label={t(locale, "contactEmail")}>
-            <a
-              href="mailto:contactalmostafainfo@gmail.com"
-              style={{ color: "var(--fg)", fontSize: "0.95rem", textDecoration: "underline", wordBreak: "break-all" }}
-            >
+        <aside className="contact-info" data-stagger="">
+          <InfoBlock index={0} icon={<EnvelopeIcon size={20} />} label={t(locale, "contactEmail")}>
+            <a href="mailto:contactalmostafainfo@gmail.com" className="ds-link contact-info__mail">
               contactalmostafainfo@gmail.com
             </a>
           </InfoBlock>
-          <InfoBlock icon={<MapPinIcon size={20} />} label={t(locale, "contactAddress")}>
-            <span style={{ color: "var(--fg)", fontSize: "0.95rem" }}>
-              {isAr ? "وسط البلد، القاهرة، مصر" : "Downtown Cairo, Egypt"}
-            </span>
+          <InfoBlock index={1} icon={<MapPinIcon size={20} />} label={t(locale, "contactAddress")}>
+            <span>{isAr ? "وسط البلد، القاهرة، مصر" : "Downtown Cairo, Egypt"}</span>
           </InfoBlock>
-          <InfoBlock icon={<ClockIcon size={20} />} label={t(locale, "contactHours")}>
-            <span style={{ color: "var(--fg)", fontSize: "0.95rem" }}>
-              {isAr ? "السبت – الخميس: 10:00 ص – 10:00 م" : "Sat – Thu: 10:00 AM – 10:00 PM"}
-            </span>
+          <InfoBlock index={2} icon={<ClockIcon size={20} />} label={t(locale, "contactHours")}>
+            <span>{isAr ? "السبت – الخميس: 10:00 ص – 10:00 م" : "Sat – Thu: 10:00 AM – 10:00 PM"}</span>
           </InfoBlock>
-        </div>
+        </aside>
 
         {/* Contact / Tailoring form */}
-        <div
-          style={{
-            backgroundColor: "var(--bg-card)",
-            border: "1px solid var(--border-subtle)",
-            borderRadius: "var(--radius-sm)",
-            padding: "2rem",
-          }}
-        >
-          {/* Mode Tabs */}
-          <div style={{ display: "flex", gap: "0.5rem", marginBottom: "1.5rem" }}>
-            {[
-              { key: "inquiry" as const, ar: "استفسار عام", en: "General Inquiry" },
-              { key: "tailoring" as const, ar: "حجز موعد / طلب تفصيل", en: "Tailoring Appointment" },
-            ].map((tab) => {
-              const active = mode === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => {
-                    setMode(tab.key);
-                    setSent(false);
-                  }}
-                  style={{
-                    flex: 1,
-                    padding: "0.6rem 0.75rem",
-                    borderRadius: "var(--radius-sm)",
-                    border: `1px solid ${active ? "var(--btn-bg)" : "var(--border)"}`,
-                    backgroundColor: active ? "var(--btn-bg)" : "transparent",
-                    color: active ? "var(--btn-fg)" : "var(--fg-body)",
-                    fontSize: "0.84rem",
-                    fontWeight: active ? 600 : 400,
-                    cursor: "pointer",
-                    transition: "all 0.2s ease",
-                  }}
-                >
-                  {isAr ? tab.ar : tab.en}
-                </button>
-              );
-            })}
+        <div className="ds-card contact-form-card ds-enter" style={{ "--i": 2 } as React.CSSProperties}>
+          <div className="ds-tabs contact-tabs" role="group" aria-label={isAr ? "نوع الطلب" : "Request type"}>
+            {tabs.map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                className="ds-tab"
+                aria-pressed={mode === tab.key}
+                onClick={() => {
+                  setMode(tab.key);
+                  setSent(false);
+                }}
+              >
+                {isAr ? tab.ar : tab.en}
+              </button>
+            ))}
           </div>
 
           {sent ? (
-            <div
-              style={{
-                textAlign: "center",
-                padding: "2rem 1rem",
-                color: "var(--fg)",
-                background: "var(--bg)",
-                border: "1px solid var(--border)",
-                borderRadius: "var(--radius-sm)",
-              }}
-            >
-              <div
-                style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: "50%",
-                  backgroundColor: "rgba(100, 200, 100, 0.15)",
-                  color: "#6fca6f",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  marginBottom: "0.85rem",
-                }}
-              >
+            <div className="contact-sent ds-enter" role="status">
+              <span className="contact-sent__icon" aria-hidden="true">
                 <CheckIcon size={24} />
-              </div>
-              <p style={{ marginBottom: "1.25rem", lineHeight: 1.7 }}>{t(locale, "messageSent")}</p>
-              <a
-                href={buildMailtoHref()}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  padding: "0.65rem 1.25rem",
-                  backgroundColor: "var(--btn-bg)",
-                  color: "var(--btn-fg)",
-                  borderRadius: "var(--radius-sm)",
-                  fontSize: "0.85rem",
-                  fontWeight: 600,
-                }}
-              >
+              </span>
+              <p className="ds-body">{t(locale, "messageSent")}</p>
+              <a href={buildMailtoHref()} className="ds-btn ds-btn--action">
                 <EnvelopeIcon size={16} />
                 <span>{isAr ? "إرسال عبر تطبيق البريد" : "Open in Email App"}</span>
               </a>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-              <FormField
-                label={isAr ? "الاسم" : "Name"}
-                value={name}
-                onChange={setName}
-                type="text"
-                required
-              />
-              <FormField
-                label={isAr ? "البريد الإلكتروني" : "Email"}
-                value={email}
-                onChange={setEmail}
-                type="email"
-                required
-              />
+            <form onSubmit={handleSubmit} className="contact-form" key={mode}>
+              <FormField id="c-name" label={isAr ? "الاسم" : "Name"} value={name} onChange={setName} type="text" required autoComplete="name" />
+              <FormField id="c-email" label={isAr ? "البريد الإلكتروني" : "Email"} value={email} onChange={setEmail} type="email" required autoComplete="email" />
 
               {mode === "tailoring" && (
-                <>
-                  <div>
-                    <label style={labelStyle}>{isAr ? "نوع التفصيل المطلوب" : "Garment Type"}</label>
-                    <div style={{ display: "flex", gap: "0.45rem", flexWrap: "wrap" }}>
-                      {[
-                        { key: "suit", ar: "بدلة كاملة", en: "Full Suit" },
-                        { key: "jacket", ar: "جاكيت", en: "Jacket" },
-                        { key: "trousers", ar: "بنطلون", en: "Trousers" },
-                        { key: "coat", ar: "معطف", en: "Coat" },
-                      ].map((g) => {
-                        const active = garmentType === g.key;
-                        return (
-                          <button
-                            key={g.key}
-                            type="button"
-                            onClick={() => setGarmentType(g.key)}
-                            style={{
-                              padding: "0.4rem 0.8rem",
-                              borderRadius: "var(--radius-sm)",
-                              border: `1px solid ${active ? "var(--btn-bg)" : "var(--border)"}`,
-                              backgroundColor: active ? "var(--btn-bg)" : "transparent",
-                              color: active ? "var(--btn-fg)" : "var(--fg-body)",
-                              fontSize: "0.8rem",
-                              fontWeight: active ? 600 : 400,
-                              cursor: "pointer",
-                            }}
-                          >
-                            {isAr ? g.ar : g.en}
-                          </button>
-                        );
-                      })}
+                <div className="contact-form__extra ds-enter">
+                  <div className="ds-field">
+                    <span className="ds-field-label" id="c-garment">{isAr ? "نوع التفصيل المطلوب" : "Garment Type"}</span>
+                    <div className="ds-tabs ds-tabs--chips" role="group" aria-labelledby="c-garment">
+                      {garments.map((g) => (
+                        <button
+                          key={g.key}
+                          type="button"
+                          className="ds-tab"
+                          aria-pressed={garmentType === g.key}
+                          onClick={() => setGarmentType(g.key)}
+                        >
+                          {isAr ? g.ar : g.en}
+                        </button>
+                      ))}
                     </div>
                   </div>
 
                   <FormField
+                    id="c-fabric"
                     label={isAr ? "القماش المختار (اختياري)" : "Selected Fabric (Optional)"}
                     value={fabricInterest}
                     onChange={setFabricInterest}
@@ -234,48 +151,21 @@ function ContactContent() {
                   />
 
                   <FormField
+                    id="c-date"
                     label={isAr ? "الموعد المفضل للزيارة" : "Preferred Appointment Date"}
                     value={preferredDate}
                     onChange={setPreferredDate}
                     type="date"
                   />
-                </>
+                </div>
               )}
 
-              <div>
-                <label style={labelStyle}>{t(locale, "yourMessage")}</label>
-                <textarea
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  required
-                  rows={4}
-                  style={{
-                    width: "100%",
-                    background: "var(--bg)",
-                    border: "1px solid var(--border)",
-                    color: "var(--fg-body)",
-                    borderRadius: "var(--radius-sm)",
-                    padding: "0.6rem 0.75rem",
-                    fontSize: "0.9rem",
-                    resize: "vertical",
-                  }}
-                />
+              <div className="ds-field">
+                <label htmlFor="c-message">{t(locale, "yourMessage")}</label>
+                <textarea id="c-message" value={message} onChange={(e) => setMessage(e.target.value)} required rows={4} />
               </div>
 
-              <button
-                type="submit"
-                style={{
-                  background: "var(--btn-bg)",
-                  color: "var(--btn-fg)",
-                  border: "none",
-                  borderRadius: "var(--radius-sm)",
-                  padding: "0.85rem",
-                  fontSize: "0.95rem",
-                  fontWeight: 600,
-                  cursor: "pointer",
-                  letterSpacing: "0.06em",
-                }}
-              >
+              <button type="submit" className="ds-btn ds-btn--action contact-form__submit">
                 {mode === "tailoring"
                   ? isAr
                     ? "تأكيد طلب التفصيل"
@@ -287,9 +177,45 @@ function ContactContent() {
         </div>
       </div>
 
-      <style>{`
-        @media (max-width: 700px) {
-          .contact-grid { grid-template-columns: 1fr !important; }
+      <style jsx global>{`
+        .contact-layout { display: grid; gap: 24px; align-items: start; }
+        .contact-info { display: flex; flex-direction: column; gap: 12px; }
+        .contact-info__item { display: flex; gap: 16px; align-items: flex-start; }
+        .contact-info__icon {
+          width: 44px;
+          height: 44px;
+          flex-shrink: 0;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 50%;
+          background: var(--surface);
+          border: 1px solid var(--hairline);
+          color: var(--text-strong);
+        }
+        .contact-info__item .ds-label { color: var(--text-soft); margin-bottom: 4px; display: block; }
+        .contact-info__item > div { color: var(--text-strong); font-size: 15px; line-height: 1.6; min-width: 0; }
+        .contact-info__mail { word-break: break-all; color: var(--text-strong); display: inline-flex; min-height: 44px; align-items: center; }
+        .contact-form-card { display: flex; flex-direction: column; gap: 24px; }
+        .contact-tabs { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+        .contact-tabs .ds-tab { white-space: normal; text-align: center; line-height: 1.3; }
+        .contact-form, .contact-form__extra { display: flex; flex-direction: column; gap: 16px; }
+        .contact-form__submit { width: 100%; min-height: 52px; margin-top: 8px; }
+        .contact-sent { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; padding-block: 24px; }
+        .contact-sent__icon {
+          width: 56px;
+          height: 56px;
+          border-radius: 50%;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          color: var(--color-success);
+          background: color-mix(in srgb, var(--color-success) 15%, transparent);
+        }
+        .contact-sent .ds-body { color: var(--text-strong); max-width: 40ch; }
+        @media (min-width: 900px) {
+          .contact-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 48px; }
+          .contact-info { position: sticky; top: calc(var(--nav-h) + var(--nav-top) + 24px); gap: 24px; }
         }
       `}</style>
     </div>
@@ -298,60 +224,37 @@ function ContactContent() {
 
 export default function ContactPage() {
   return (
-    <Suspense fallback={<div style={{ padding: "3rem", textAlign: "center" }}>...</div>}>
+    <Suspense fallback={<div className="ds-page" style={{ minHeight: "60vh" }} />}>
       <ContactContent />
     </Suspense>
   );
 }
 
-function InfoBlock({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
+function InfoBlock({ index, icon, label, children }: { index: number; icon: React.ReactNode; label: string; children: React.ReactNode }) {
   return (
-    <div style={{ display: "flex", gap: "0.75rem", alignItems: "flex-start" }}>
-      <span style={{ color: "var(--price)", display: "flex", marginTop: "2px" }}>{icon}</span>
+    <div className="contact-info__item" data-reveal="" style={{ "--i": index } as React.CSSProperties}>
+      <span className="contact-info__icon" aria-hidden="true">{icon}</span>
       <div>
-        <p style={{ color: "var(--fg-muted)", fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.07em", marginBottom: "0.2rem" }}>
-          {label}
-        </p>
+        <span className="ds-label">{label}</span>
         {children}
       </div>
     </div>
   );
 }
 
-function FormField({ label, value, onChange, type, required }: {
+function FormField({ id, label, value, onChange, type, required, autoComplete }: {
+  id: string;
   label: string;
   value: string;
   onChange: (v: string) => void;
   type: string;
   required?: boolean;
+  autoComplete?: string;
 }) {
   return (
-    <div>
-      <label style={labelStyle}>{label}</label>
-      <input
-        type={type}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        required={required}
-        style={{
-          width: "100%",
-          background: "var(--bg)",
-          border: "1px solid var(--border)",
-          color: "var(--fg-body)",
-          borderRadius: "var(--radius-sm)",
-          padding: "0.6rem 0.75rem",
-          fontSize: "0.9rem",
-        }}
-      />
+    <div className="ds-field">
+      <label htmlFor={id}>{label}</label>
+      <input id={id} type={type} value={value} onChange={(e) => onChange(e.target.value)} required={required} autoComplete={autoComplete} />
     </div>
   );
 }
-
-const labelStyle: React.CSSProperties = {
-  display: "block",
-  color: "var(--fg-muted)",
-  fontSize: "0.78rem",
-  textTransform: "uppercase",
-  letterSpacing: "0.07em",
-  marginBottom: "0.3rem",
-};
