@@ -22,6 +22,18 @@ const CATEGORIES = [
 
 const PAGE_SIZE = 24;
 
+/** Distinct values of one attribute across the given fabrics, with their Arabic and English labels. */
+function optionsFrom(items: FabricSummary[], key: "color" | "pattern" | "material") {
+  const seen = new Map<string, { value: string; labelAr: string; labelEn: string }>();
+  for (const f of items) {
+    const value = f[key];
+    if (!value || seen.has(value)) continue;
+    const label = f[`${key}Label` as const];
+    seen.set(value, { value, labelAr: label?.ar || value, labelEn: label?.en || value });
+  }
+  return [...seen.values()];
+}
+
 /** Grid slots: one column on narrow phones, two on large phones and tablets, three to four on desktop. */
 const GRID_SIZES = "(max-width: 379px) 92vw, (max-width: 1024px) 48vw, 300px";
 
@@ -123,12 +135,14 @@ export default function FabricsBrowser({ initialResult, initialFacets }: Props) 
     }
   }
 
+  // If the server sent no filter options (or an empty group), build that group from the fabrics already on the
+  // page, so colour / pattern / material filters are always offered. Front-end only; the API is unchanged.
   const options = useMemo(() => ({
-    colors: facets?.colors ?? [],
-    patterns: facets?.patterns ?? [],
-    materials: facets?.materials ?? [],
+    colors: facets?.colors?.length ? facets.colors : optionsFrom(initialResult.items, "color"),
+    patterns: facets?.patterns?.length ? facets.patterns : optionsFrom(initialResult.items, "pattern"),
+    materials: facets?.materials?.length ? facets.materials : optionsFrom(initialResult.items, "material"),
     categories: CATEGORIES.map((c) => ({ value: c.key, labelAr: c.labelAr, labelEn: c.labelEn })),
-  }), [facets]);
+  }), [facets, initialResult.items]);
 
   const filtered = fabrics;
 
