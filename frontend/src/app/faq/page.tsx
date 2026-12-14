@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useLang } from "@/lib/preferences/preferences";
 import { CaretDownIcon } from "@/components/ui/Icons";
+import PageHeader from "@/components/ui/PageHeader";
 
 const FAQS = [
   {
@@ -43,97 +44,52 @@ export default function FaqPage() {
   const [openIdx, setOpenIdx] = useState<number | null>(0);
 
   return (
-    <div style={{ maxWidth: 860, margin: "0 auto", padding: "2.5rem 1.5rem 4rem" }}>
-      <h1 style={{ color: "var(--fg)", fontSize: "2rem", fontWeight: 400, marginBottom: "0.5rem" }}>
-        {isAr ? "الأسئلة الشائعة" : "Frequently Asked Questions"}
-      </h1>
-      <div className="divider-gold" />
+    <div className="ds-page">
+      <PageHeader lines={isAr ? ["الأسئلة", "*الشائعة*"] : ["Frequently asked", "*questions*"]} />
 
-      <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", marginBottom: "2.5rem" }}>
-        {FAQS.map((item, idx) => {
-          const isOpen = openIdx === idx;
-          return (
-            <div
-              key={idx}
-              style={{
-                backgroundColor: "var(--bg-card)",
-                border: "1px solid var(--border-subtle)",
-                borderRadius: "var(--radius-sm)",
-                overflow: "hidden",
-              }}
-            >
-              <button
-                type="button"
-                onClick={() => setOpenIdx(isOpen ? null : idx)}
-                aria-expanded={isOpen}
-                style={{
-                  width: "100%",
-                  background: "none",
-                  border: "none",
-                  padding: "1.1rem 1.25rem",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: "1rem",
-                  cursor: "pointer",
-                  textAlign: isAr ? "right" : "left",
-                  color: "var(--fg)",
-                  fontSize: "0.96rem",
-                  fontWeight: 500,
-                }}
-              >
-                <span>{isAr ? item.qAr : item.qEn}</span>
-                <span
-                  style={{
-                    display: "flex",
-                    color: "var(--fg-muted)",
-                    transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
-                    transition: "transform 0.2s ease",
-                    flexShrink: 0,
-                  }}
-                >
-                  <CaretDownIcon size={16} />
-                </span>
-              </button>
-              {isOpen && (
-                <div
-                  style={{
-                    padding: "0 1.25rem 1.15rem",
-                    color: "var(--fg-muted)",
-                    fontSize: "0.9rem",
-                    lineHeight: 1.75,
-                  }}
-                >
-                  {isAr ? item.aAr : item.aEn}
-                </div>
-              )}
-            </div>
-          );
-        })}
+      <div className="ds-container">
+        <div className="ds-narrow" data-stagger="">
+          {FAQS.map((item, idx) => {
+            const isOpen = openIdx === idx;
+            return (
+              <div key={idx} className="ds-acc" data-reveal="">
+                <h2 style={{ fontSize: "inherit", fontWeight: "inherit" }}>
+                  <button
+                    type="button"
+                    className="ds-acc__btn"
+                    onClick={() => setOpenIdx(isOpen ? null : idx)}
+                    aria-expanded={isOpen}
+                    aria-controls={`faq-${idx}`}
+                    id={`faq-q-${idx}`}
+                  >
+                    <span>{isAr ? item.qAr : item.qEn}</span>
+                    <span className="ds-acc__icon" aria-hidden="true">
+                      <CaretDownIcon size={16} />
+                    </span>
+                  </button>
+                </h2>
+                {isOpen && (
+                  <div id={`faq-${idx}`} role="region" aria-labelledby={`faq-q-${idx}`} className="ds-acc__panel">
+                    {isAr ? item.aAr : item.aEn}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="ds-card ds-narrow faq-cta" data-reveal="">
+          <p>{isAr ? "هل لديك سؤال آخر؟ يسعدنا تواصلك معنا." : "Have another question? We would be glad to help."}</p>
+          <Link href="/contact" className="ds-btn ds-btn--action">
+            {isAr ? "تواصل معنا" : "Contact Us"}
+          </Link>
+        </div>
       </div>
 
-      <div style={{ textAlign: "center" }}>
-        <p style={{ color: "var(--fg-muted)", fontSize: "0.9rem", marginBottom: "1rem" }}>
-          {isAr ? "هل لديك سؤال آخر؟ يسعدنا تواصلك معنا." : "Have another question? We would be glad to help."}
-        </p>
-        <Link
-          href="/contact"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            minHeight: 44,
-            padding: "0 24px",
-            backgroundColor: "var(--btn-bg)",
-            color: "var(--btn-fg)",
-            borderRadius: "var(--radius-sm)",
-            fontWeight: 600,
-            fontSize: "0.88rem",
-          }}
-        >
-          {isAr ? "تواصل معنا" : "Contact Us"}
-        </Link>
-      </div>
+      <style jsx global>{`
+        .faq-cta { margin-top: 48px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+        .faq-cta p { color: var(--text-strong); }
+      `}</style>
     </div>
   );
 }

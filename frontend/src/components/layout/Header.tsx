@@ -1,12 +1,18 @@
 "use client";
-import React, { useState, useEffect } from "react";
+// Sticky pill navigation. Links at the start, logo in the centre, tools at the end.
+// On the home page it floats transparent over the hero and turns solid (hairline + soft shadow) after 80px.
+// It hides while scrolling down and comes back on scroll up. Menu and cart open as side drawers.
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme, useLang } from "@/lib/preferences/preferences";
 import { useCart } from "@/features/cart/cart-context";
+import { useCartUI } from "@/features/cart/cart-ui";
 import { t } from "@/lib/i18n";
 import SearchSuggestions from "@/features/catalog/components/SearchSuggestions";
+import Drawer from "@/components/ui/Drawer";
+import { renderAccent } from "@/components/ui/Accent";
 import {
   ListIcon,
   XIcon,
@@ -18,10 +24,13 @@ import {
   MagnifyingGlassIcon,
 } from "@/components/ui/Icons";
 
+const SOLID_AFTER = 80;
+
 export default function Header() {
   const { theme, toggleTheme } = useTheme();
   const { locale, toggleLocale } = useLang();
   const { items } = useCart();
+  const { openCart, pulse, open: cartOpen } = useCartUI();
   const pathname = usePathname();
   const router = useRouter();
 
@@ -29,445 +38,153 @@ export default function Header() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchInput, setSearchInput] = useState("");
   const [scrolled, setScrolled] = useState(false);
+  const [hidden, setHidden] = useState(false);
 
-  // Total cart item count
-  // Number of fabrics in the cart (not metres).
-  const cartCount = items.length;
-
-  // Is this the homepage where transparent hero header is active?
+  const cartCount = items.length; // number of fabrics (not metres)
   const isHome = pathname === "/";
   const isAr = locale === "ar";
 
   useEffect(() => {
-    function handleScroll() {
-      if (window.scrollY > 30) {
-        setScrolled(true);
-      } else {
-        setScrolled(false);
+    let lastY = window.scrollY;
+    function onScroll() {
+      const y = window.scrollY;
+      setScrolled(y > SOLID_AFTER);
+      if (Math.abs(y - lastY) > 6) {
+        setHidden(y > lastY && y > 320);
+        lastY = y;
       }
     }
-    handleScroll();
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Close menu on route change
   useEffect(() => {
-    // Intentional: re-sync local UI state when the URL / selection changes (pre-existing behaviour).
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setMenuOpen(false);
+    setSearchOpen(false);
   }, [pathname]);
 
-  // Lock body scroll when mobile menu is open
   useEffect(() => {
-    if (menuOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [menuOpen]);
+    if (!searchOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSearchOpen(false);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [searchOpen]);
 
-  // Header appearance states
-  // Coherent theme background and foreground in BOTH top (scrollY = 0) and scrolled states
-  // Eliminates white flash, disappearing controls, and scroll-dependent contrast failure
-  const headerBg = "var(--bg)";
-  const headerBorder = "1px solid var(--border-subtle)";
-  const iconColor = "var(--fg)";
+  const transparent = isHome && !scrolled && !searchOpen;
+  const isHidden = hidden && !searchOpen && !menuOpen && !cartOpen;
 
-  // Logo for both light and dark themes as supplied
-  const logoSrc = "/logo.png";
+  const links = [
+    { href: "/fabrics", label: t(locale, "fabrics") },
+    { href: "/bespoke", label: isAr ? "التفصيل" : "Bespoke" },
+    { href: "/about", label: isAr ? "قصتنا" : "Our story" },
+    { href: "/contact", label: t(locale, "contact") },
+  ];
+
+  const themeLabel =
+    theme === "dark" ? (isAr ? "التحويل للوضع الفاتح" : "Switch to light mode") : isAr ? "التحويل للوضع الداكن" : "Switch to dark mode";
 
   return (
     <>
-      <header
-        style={{
-          position: "sticky",
-          top: 0,
-          zIndex: 1000,
-          width: "100%",
-          backgroundColor: headerBg,
-          borderBottom: headerBorder,
-          boxShadow: scrolled ? "0 2px 10px rgba(0, 0, 0, 0.08)" : "none",
-          transition: "box-shadow 0.2s ease, background-color var(--transition-base), border-color var(--transition-base)",
-        }}
-      >
-        <div
-          className="header-inner"
-          style={{
-            maxWidth: 1400,
-            margin: "0 auto",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            position: "relative",
-          }}
-        >
-          {/* MENU TRIGGER:
-              In Arabic (RTL): start of flex row is the physical RIGHT edge.
-              In English (LTR): start of flex row is the physical LEFT edge.
-          */}
-          <div
-            className="header-menu-side"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              zIndex: 10,
-            }}
-          >
+      <header className={`site-nav${transparent ? " is-transparent" : ""}${isHidden ? " is-hidden" : ""}`}>
+        <div className="site-nav__pill">
+          {/* START: menu (mobile) / links (desktop) */}
+          <div className="site-nav__start">
             <button
-              onClick={() => setMenuOpen(!menuOpen)}
+              type="button"
+              className="ds-icon-btn site-nav__menu-btn"
+              onClick={() => setMenuOpen(true)}
               aria-label={isAr ? "فتح القائمة" : "Open menu"}
               aria-expanded={menuOpen}
-              style={{
-                background: "none",
-                border: "none",
-                color: iconColor,
-                cursor: "pointer",
-                minWidth: 44,
-                minHeight: 44,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                padding: "10px",
-                transition: "color 0.2s ease, opacity 0.2s ease",
-                opacity: 1,
-              }}
+              aria-controls="menu-drawer"
             >
-              <ListIcon size={24} />
+              <ListIcon size={22} />
             </button>
+            <nav className="site-nav__links" aria-label={isAr ? "التصفح الرئيسي" : "Main"}>
+              {links.map(({ href, label }) => (
+                <Link key={href} href={href} className="site-nav__link" aria-current={pathname === href ? "page" : undefined}>
+                  {label}
+                </Link>
+              ))}
+            </nav>
           </div>
 
-          {/* Centered Logo */}
-          <div
-            className="header-logo-container"
-            style={{
-              position: "absolute",
-              left: "50%",
-              transform: "translateX(-50%)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              zIndex: 5,
-            }}
-          >
-            <Link
-              href="/"
-              aria-label="Al-Mostafa Home"
-              style={{ display: "flex", alignItems: "center", justifyContent: "center" }}
-            >
-              <Image
-                src={logoSrc}
-                alt="Al-Mostafa — Fabrics & Bespoke Tailoring"
-                width={160}
-                height={55}
-                priority
-                className="header-logo-img"
-                style={{
-                  objectFit: "contain",
-                  transition: "opacity 0.3s ease",
-                  maxHeight: 55,
-                }}
-              />
-            </Link>
-          </div>
+          {/* CENTRE: logo */}
+          <Link href="/" className="site-nav__logo" aria-label={isAr ? "المصطفى — الرئيسية" : "Al-Mostafa — Home"}>
+            <Image src="/logo.png" alt="" width={110} height={80} priority style={{ width: "auto", height: "100%" }} />
+          </Link>
 
-          {/* UTILITY ICONS GROUP:
-              In Arabic (RTL): end of flex row is the physical LEFT edge.
-              In English (LTR): end of flex row is the physical RIGHT edge.
-              Adjacent pair: Theme Control + Language Control, then Cart.
-          */}
-          <div
-            className="header-icons-side"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "4px",
-              zIndex: 10,
-            }}
-          >
-            {/* Search Toggle */}
+          {/* END: tools */}
+          <div className="site-nav__end">
             <button
+              type="button"
+              className="site-nav__search-pill"
+              onClick={() => setSearchOpen((s) => !s)}
+              aria-expanded={searchOpen}
+              aria-controls="site-search"
+            >
+              <MagnifyingGlassIcon size={16} />
+              <span>{isAr ? "ابحث عن قماش..." : "Search fabrics..."}</span>
+            </button>
+            <button
+              type="button"
+              className="ds-icon-btn site-nav__search-icon"
               onClick={() => setSearchOpen((s) => !s)}
               aria-label={isAr ? "بحث" : "Search"}
-              title={isAr ? "بحث عن قماش" : "Search fabrics"}
-              style={{
-                background: "none",
-                border: "none",
-                color: iconColor,
-                cursor: "pointer",
-                minWidth: 40,
-                minHeight: 44,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                padding: "8px",
-                transition: "color 0.2s ease, opacity 0.2s ease",
-              }}
+              aria-expanded={searchOpen}
+              aria-controls="site-search"
             >
-              <MagnifyingGlassIcon size={20} />
+              {searchOpen ? <XIcon size={20} /> : <MagnifyingGlassIcon size={20} />}
             </button>
-
-            {/* Theme Toggle Button (Compact Sun/Moon icon in header) */}
+            <button type="button" className="ds-icon-btn site-nav__desktop-only" onClick={toggleTheme} aria-label={themeLabel} title={themeLabel}>
+              {theme === "dark" ? <SunIcon size={19} /> : <MoonIcon size={19} />}
+            </button>
+            <span className="site-nav__desktop-only">
+              <LanguageButton isAr={isAr} onClick={toggleLocale} />
+            </span>
             <button
-              onClick={toggleTheme}
-              aria-label={
-                theme === "dark"
-                  ? isAr
-                    ? "التحويل للوضع الفاتح"
-                    : "Switch to Light Mode"
-                  : isAr
-                  ? "التحويل للوضع الداكن"
-                  : "Switch to Dark Mode"
-              }
-              title={
-                theme === "dark"
-                  ? isAr
-                    ? "التحويل للوضع الفاتح"
-                    : "Switch to Light Mode"
-                  : isAr
-                  ? "التحويل للوضع الداكن"
-                  : "Switch to Dark Mode"
-              }
-              style={{
-                background: "none",
-                border: "none",
-                color: iconColor,
-                cursor: "pointer",
-                minWidth: 44,
-                minHeight: 44,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                padding: "10px",
-                transition: "color 0.2s ease, opacity 0.2s ease",
-              }}
+              type="button"
+              className="ds-icon-btn site-nav__cart"
+              onClick={(e) => openCart(e.currentTarget)}
+              aria-label={isAr ? `سلة التسوق (${cartCount})` : `Shopping cart (${cartCount})`}
+              aria-haspopup="dialog"
+              aria-controls="cart-drawer"
             >
-              {theme === "dark" ? <SunIcon size={21} /> : <MoonIcon size={21} />}
-            </button>
-
-            {/* Language Switcher (Directly adjacent to Theme toggle) */}
-            <button
-              onClick={toggleLocale}
-              aria-label={isAr ? "Switch to English" : "التحويل للغة العربية"}
-              title={isAr ? "Switch to English" : "التحويل للغة العربية"}
-              style={{
-                background: "none",
-                border: "none",
-                color: iconColor,
-                cursor: "pointer",
-                minWidth: 44,
-                minHeight: 44,
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                padding: "4px 6px",
-                transition: "color 0.2s ease, opacity 0.2s ease",
-              }}
-            >
-              {isAr ? (
-                <>
-                  <div
-                    style={{
-                      width: 20,
-                      height: 13,
-                      borderRadius: 2,
-                      overflow: "hidden",
-                      border: "0.5px solid rgba(0,0,0,0.15)",
-                      boxShadow: "0 1px 2px rgba(0,0,0,0.1)",
-                    }}
-                  >
-                    <svg viewBox="0 0 60 30" width="20" height="13" xmlns="http://www.w3.org/2000/svg">
-                      <clipPath id="uk-clip">
-                        <rect width="60" height="30" rx="2" />
-                      </clipPath>
-                      <g clipPath="url(#uk-clip)">
-                        <rect width="60" height="30" fill="#012169" />
-                        <path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" strokeWidth="6" />
-                        <path d="M0,0 L60,30 M60,0 L0,30" stroke="#C8102E" strokeWidth="4" />
-                        <path d="M30,0 v30 M0,15 h60" stroke="#fff" strokeWidth="10" />
-                        <path d="M30,0 v30 M0,15 h60" stroke="#C8102E" strokeWidth="6" />
-                      </g>
-                    </svg>
-                  </div>
-                  <span
-                    style={{
-                      fontSize: "var(--fs-micro)",
-                      fontWeight: "var(--fw-micro)" as unknown as number,
-                      lineHeight: "var(--lh-micro)",
-                      marginTop: 2,
-                      fontFamily: "var(--font-en)",
-                      color: iconColor,
-                    }}
-                  >
-                    English
-                  </span>
-                </>
-              ) : (
-                <>
-                  <div
-                    style={{
-                      width: 20,
-                      height: 13,
-                      borderRadius: 2,
-                      overflow: "hidden",
-                      border: "0.5px solid rgba(0,0,0,0.15)",
-                      boxShadow: "0 1px 2px rgba(0,0,0,0.1)",
-                    }}
-                  >
-                    <svg viewBox="0 0 60 36" width="20" height="13" xmlns="http://www.w3.org/2000/svg">
-                      <clipPath id="eg-clip">
-                        <rect width="60" height="36" rx="2" />
-                      </clipPath>
-                      <g clipPath="url(#eg-clip)">
-                        <rect width="60" height="12" fill="#CE1126" />
-                        <rect y="12" width="60" height="12" fill="#FFFFFF" />
-                        <rect y="24" width="60" height="12" fill="#000000" />
-                        <circle cx="30" cy="18" r="3.2" fill="#C9A84C" />
-                      </g>
-                    </svg>
-                  </div>
-                  <span
-                    style={{
-                      fontSize: "var(--fs-micro)",
-                      fontWeight: "var(--fw-micro)" as unknown as number,
-                      lineHeight: "var(--lh-micro)",
-                      marginTop: 2,
-                      fontFamily: "var(--font-ar)",
-                      color: iconColor,
-                    }}
-                  >
-                    العربية
-                  </span>
-                </>
-              )}
-            </button>
-
-            {/* Shopping bag (Exact Concrete.store 3D icon requested by user) */}
-            <Link
-              href="/cart"
-              aria-label={isAr ? `سلة التسوق (${cartCount})` : `Shopping Cart (${cartCount})`}
-              title={isAr ? `سلة التسوق (${cartCount})` : `Shopping Cart (${cartCount})`}
-              style={{
-                color: iconColor,
-                minWidth: 44,
-                minHeight: 44,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                position: "relative",
-                padding: "8px 10px",
-                transition: "color 0.2s ease, opacity 0.2s ease",
-              }}
-            >
-              <div
-                style={{
-                  position: "relative",
-                  width: 20,
-                  height: 23,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <ConcreteShoppingBagIcon size={20} />
-                <span
-                  style={{
-                    position: "absolute",
-                    top: "13px",
-                    left: "38%",
-                    transform: "translate(-50%, -50%)",
-                    fontSize: "11px",
-                    fontWeight: 600,
-                    fontFamily: "var(--font-en)",
-                    color: "var(--price)",
-                    lineHeight: 1,
-                    textAlign: "center",
-                    pointerEvents: "none",
-                  }}
-                >
+              <ConcreteShoppingBagIcon size={20} />
+              {cartCount > 0 && (
+                <span key={pulse} className={`site-nav__badge${pulse ? " ds-pulse" : ""}`} aria-hidden="true">
                   {cartCount > 99 ? "99+" : cartCount}
                 </span>
-              </div>
-            </Link>
+              )}
+            </button>
           </div>
         </div>
 
-        {/* Expandable Search Bar */}
+        {/* Search panel (frosted) */}
         {searchOpen && (
-          <div
-            style={{
-              borderTop: "1px solid var(--border-subtle)",
-              backgroundColor: "var(--bg)",
-              padding: "10px 15px",
-            }}
-          >
+          <div id="site-search" className="site-nav__search ds-frost">
             <form
+              role="search"
               onSubmit={(e) => {
                 e.preventDefault();
                 const q = searchInput.trim();
                 setSearchOpen(false);
                 router.push(q ? `/fabrics?q=${encodeURIComponent(q)}` : "/fabrics");
               }}
-              style={{
-                maxWidth: 680,
-                margin: "0 auto",
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-              }}
+              style={{ display: "flex", gap: 8, alignItems: "center" }}
             >
               <input
                 type="search"
                 autoFocus
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder={
-                  isAr
-                    ? "ابحث عن قماش (صوف، كتان، كحلي...)"
-                    : "Search fabrics (wool, linen, navy...)"
-                }
-                style={{
-                  flex: 1,
-                  padding: "8px 12px",
-                  borderRadius: "var(--radius-sm)",
-                  border: "1px solid var(--border)",
-                  backgroundColor: "var(--bg-card)",
-                  color: "var(--fg)",
-                }}
+                placeholder={isAr ? "ابحث عن قماش (صوف، كتان، كحلي...)" : "Search fabrics (wool, linen, navy...)"}
+                aria-label={isAr ? "بحث عن قماش" : "Search fabrics"}
+                className="site-nav__search-input"
               />
-              <button
-                type="submit"
-                style={{
-                  padding: "9px 16px",
-                  borderRadius: "var(--radius-sm)",
-                  border: "none",
-                  backgroundColor: "var(--btn-bg)",
-                  color: "var(--btn-fg)",
-                  fontWeight: 600,
-                  fontSize: "0.85rem",
-                  cursor: "pointer",
-                }}
-              >
+              <button type="submit" className="ds-btn ds-btn--action">
                 {isAr ? "بحث" : "Search"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setSearchOpen(false)}
-                aria-label={t(locale, "close")}
-                style={{
-                  background: "none",
-                  border: "none",
-                  color: "var(--fg-muted)",
-                  cursor: "pointer",
-                  padding: "8px",
-                  display: "flex",
-                }}
-              >
-                <XIcon size={18} />
               </button>
             </form>
             <SearchSuggestions query={searchInput} locale={locale} onPick={() => setSearchOpen(false)} />
@@ -475,195 +192,241 @@ export default function Header() {
         )}
       </header>
 
-      {/* Slide-out Menu Drawer */}
-      {menuOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={isAr ? "قائمة التصفح" : "Navigation menu"}
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 2000,
-          }}
-        >
-          {/* Backdrop overlay */}
-          <div
-            onClick={() => setMenuOpen(false)}
-            aria-hidden="true"
-            style={{
-              position: "absolute",
-              inset: 0,
-              backgroundColor: "rgba(0,0,0,0.55)",
-              backdropFilter: "blur(4px)",
-              transition: "opacity 0.28s ease",
-            }}
-          />
+      {/* Pages without a hero start below the floating bar */}
+      {!isHome && <div aria-hidden="true" style={{ height: "calc(var(--nav-h) + 2 * var(--nav-top))" }} />}
 
-          {/* Drawer panel with explicit anchoring for Arabic (Right) vs English (Left) */}
-          <div
-            className={`menu-drawer-panel ${isAr ? "drawer-ar" : "drawer-en"}`}
-            style={{
-              position: "fixed",
-              top: 0,
-              bottom: 0,
-              right: isAr ? 0 : "auto",
-              left: isAr ? "auto" : 0,
-              width: "min(340px, 85vw)",
-              height: "100%",
-              backgroundColor: "var(--bg)",
-              borderLeft: isAr ? "1px solid var(--border)" : "none",
-              borderRight: !isAr ? "1px solid var(--border)" : "none",
-              boxShadow: isAr
-                ? "-10px 0 40px rgba(0,0,0,0.4)"
-                : "10px 0 40px rgba(0,0,0,0.4)",
-              display: "flex",
-              flexDirection: "column",
-              padding: "24px 20px",
-              zIndex: 2001,
-            }}
-          >
-            {/* Drawer Header with Close Button */}
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                paddingBottom: "16px",
-                borderBottom: "1px solid var(--border)",
-                marginBottom: "20px",
-              }}
-            >
-              <span
-                style={{
-                  fontSize: "var(--fs-h6)",
-                  fontWeight: "var(--fw-h6)" as unknown as number,
-                  color: "var(--fg)",
-                  letterSpacing: "0.05em",
-                }}
-                className="uppercase-en"
-              >
-                {isAr ? "المصطفى" : "Al-Mostafa"}
-              </span>
-
-              <button
-                onClick={() => setMenuOpen(false)}
-                aria-label={isAr ? "إغلاق القائمة" : "Close menu"}
-                style={{
-                  background: "none",
-                  border: "none",
-                  color: "var(--fg)",
-                  minWidth: 44,
-                  minHeight: 44,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  cursor: "pointer",
-                  padding: "10px",
-                  opacity: 0.85,
-                  transition: "opacity 0.2s ease",
-                }}
-              >
-                <XIcon size={20} />
-              </button>
-            </div>
-
-            {/* Menu Links */}
-            <nav style={{ display: "flex", flexDirection: "column", gap: "8px", flex: 1 }}>
-              {[
-                { href: "/", label: t(locale, "home") },
-                { href: "/fabrics", label: t(locale, "fabrics") },
-                { href: "/bespoke", label: isAr ? "التفصيل الخاص" : "Bespoke Tailoring" },
-                { href: "/about", label: isAr ? "قصتنا" : "Our Heritage" },
-                { href: "/contact", label: t(locale, "contact") },
-                { href: "/cart", label: `${t(locale, "cart")} (${cartCount})` },
-              ].map(({ href, label }) => {
-                const active = pathname === href;
-                return (
-                  <Link
-                    key={href}
-                    href={href}
-                    onClick={() => setMenuOpen(false)}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      padding: "12px 14px",
-                      borderRadius: "var(--radius-sm)",
-                      backgroundColor: active ? "var(--border-subtle)" : "transparent",
-                      color: "var(--fg)",
-                      fontSize: "var(--fs-link)",
-                      fontWeight: 600,
-                      lineHeight: "var(--lh-link)",
-                      minHeight: 48,
-                      border: active ? "1px solid var(--border)" : "1px solid transparent",
-                      transition: "background-color 0.2s ease, color 0.2s ease",
-                      textAlign: isAr ? "right" : "left",
-                    }}
-                    className="uppercase-en"
-                  >
-                    <span>{label}</span>
-                    <span style={{ display: "flex", alignItems: "center", opacity: 0.7 }}>
-                      {isAr ? <CaretLeftIcon size={16} /> : <CaretRightIcon size={16} />}
-                    </span>
-                  </Link>
-                );
-              })}
-            </nav>
+      {/* Menu drawer */}
+      <Drawer
+        id="menu-drawer"
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        closeLabel={isAr ? "إغلاق القائمة" : "Close menu"}
+        title={renderAccent(isAr ? "*المصطفى*" : "Al-*Mostafa*")}
+        footer={
+          <div className="ds-row" style={{ "--ri": 7, display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between" } as React.CSSProperties}>
+            <button type="button" className="ds-btn ds-btn--ghost ds-btn--sm" onClick={toggleTheme}>
+              {theme === "dark" ? <SunIcon size={16} /> : <MoonIcon size={16} />}
+              {theme === "dark" ? t(locale, "themeLight") : t(locale, "themeDark")}
+            </button>
+            <LanguageButton isAr={isAr} onClick={toggleLocale} />
           </div>
-        </div>
-      )}
+        }
+      >
+        <nav style={{ display: "flex", flexDirection: "column" }} aria-label={isAr ? "قائمة التصفح" : "Navigation menu"}>
+          {[{ href: "/", label: t(locale, "home") }, ...links, { href: "/cart", label: `${t(locale, "cart")} (${cartCount})` }].map(
+            ({ href, label }, i) => (
+              <Link
+                key={href}
+                href={href}
+                onClick={() => setMenuOpen(false)}
+                className="ds-row menu-link"
+                aria-current={pathname === href ? "page" : undefined}
+                style={{ "--ri": i } as React.CSSProperties}
+              >
+                <span>{label}</span>
+                {isAr ? <CaretLeftIcon size={16} /> : <CaretRightIcon size={16} />}
+              </Link>
+            ),
+          )}
+        </nav>
+      </Drawer>
 
       <style jsx global>{`
-        .header-inner {
-          height: var(--header-height-mobile);
-          padding: 0 15px;
+        .site-nav {
+          position: fixed;
+          top: var(--nav-top);
+          inset-inline: 0;
+          z-index: 1000;
+          padding-inline: clamp(12px, 2vw, 24px);
+          transition: transform var(--d-state) var(--ease-in-out);
+          pointer-events: none;
         }
-        .header-logo-img {
-          width: auto !important;
-          max-height: 54px !important;
+        .site-nav.is-hidden { transform: translate3d(0, calc(-100% - var(--nav-top) - 8px), 0); }
+        .site-nav__pill {
+          pointer-events: auto;
+          position: relative;
+          max-width: calc(var(--maxw) + 2 * var(--gutter));
+          margin-inline: auto;
+          height: var(--nav-h);
+          display: grid;
+          grid-template-columns: 1fr auto 1fr;
+          align-items: center;
+          padding-inline: 6px;
+          border-radius: var(--r-pill);
+          color: var(--text-strong);
+          isolation: isolate;
+        }
+        /* The solid fill (bg + hairline + soft shadow) is a layer that fades with opacity. */
+        .site-nav__pill::before {
+          content: "";
+          position: absolute;
+          inset: 0;
+          z-index: -1;
+          border-radius: inherit;
+          background: var(--bg);
+          border: 1px solid var(--hairline);
+          box-shadow: var(--shadow-float);
+          transition: opacity var(--d-state) var(--ease-in-out);
+        }
+        .site-nav__pill::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          z-index: -1;
+          border-radius: inherit;
+          border: 1px solid color-mix(in srgb, var(--paper) 22%, transparent);
+          opacity: 0;
+          transition: opacity var(--d-state) var(--ease-in-out);
+        }
+        /* Transparent over the hero: paper text, no fill. */
+        .site-nav.is-transparent .site-nav__pill { color: var(--paper); }
+        .site-nav.is-transparent .site-nav__pill::before { opacity: 0; }
+        .site-nav.is-transparent .site-nav__pill::after { opacity: 1; }
+        .site-nav__start, .site-nav__end { display: flex; align-items: center; gap: 2px; min-width: 0; }
+        .site-nav__end { justify-content: flex-end; }
+        .site-nav__logo { display: flex; align-items: center; justify-content: center; height: calc(var(--nav-h) - 8px); padding-inline: 8px; }
+        .site-nav__links { display: none; }
+        .site-nav__link {
+          display: inline-flex;
+          align-items: center;
+          min-height: 44px;
+          padding-inline: 12px;
+          font-size: 15px;
+          font-weight: var(--w-medium);
+          color: inherit;
+          text-decoration: underline;
+          text-decoration-color: transparent;
+          text-underline-offset: 6px;
+          transition: text-decoration-color var(--d-hover) var(--ease-in-out);
+        }
+        .site-nav__link:hover, .site-nav__link[aria-current="page"] { color: inherit; text-decoration-color: currentColor; }
+        .site-nav__search-pill { display: none; }
+        .site-nav__desktop-only { display: none !important; }
+        .site-nav__cart { position: relative; }
+        .site-nav__badge {
+          position: absolute;
+          top: 4px;
+          inset-inline-end: 2px;
+          min-width: 18px;
+          height: 18px;
+          padding: 0 5px;
+          border-radius: var(--r-pill);
+          background: var(--action-bg);
+          color: var(--action-fg);
+          font-size: 11px;
+          font-weight: var(--w-bold);
+          line-height: 18px;
+          text-align: center;
+          font-variant-numeric: tabular-nums;
+        }
+        .site-nav.is-transparent .site-nav__badge { background: var(--paper); color: var(--ink); }
+        .site-nav.is-transparent .ds-icon-btn:hover { background: color-mix(in srgb, var(--paper) 14%, transparent); }
+
+        .site-nav__search {
+          pointer-events: auto;
+          max-width: 720px;
+          margin: 8px auto 0;
+          padding: 12px;
+          border-radius: var(--r-drawer);
+          box-shadow: var(--shadow-float);
+          animation: ds-rise var(--d-state) var(--ease-out) both;
+          --rise: -8px;
+        }
+        .site-nav__search-input {
+          flex: 1;
+          min-width: 0;
+          min-height: 44px;
+          padding: 0 18px;
+          border-radius: var(--r-pill) !important;
+          border: 1px solid var(--hairline) !important;
+          background: var(--surface-raised) !important;
+          color: var(--text-strong) !important;
+          font-family: inherit;
+          outline-offset: 2px;
         }
 
-        @media (min-width: 768px) {
-          .header-inner {
-            height: var(--header-height-desktop);
-            padding: 10px 24px;
-          }
-          .header-logo-img {
-            max-height: 64px !important;
-          }
+        .menu-link {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          min-height: 56px;
+          padding-inline: 4px;
+          border-bottom: 1px solid var(--hairline);
+          color: var(--text-strong);
+          font-size: 18px;
+          font-weight: var(--w-medium);
         }
+        .menu-link:hover { color: var(--text-strong); }
+        .menu-link[aria-current="page"] span { text-decoration: underline; text-underline-offset: 6px; }
 
-        /* Language-aware explicit slide-in animations */
-        .drawer-ar {
-          animation: slideInDrawerAr 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+        @media (min-width: 1024px) {
+          .site-nav__menu-btn { display: none !important; }
+          .site-nav__links { display: flex; }
+          .site-nav__search-icon { display: none !important; }
+          .site-nav__desktop-only { display: inline-flex !important; }
+          .site-nav__search-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            height: 44px;
+            min-width: 200px;
+            padding-inline: 16px;
+            margin-inline-end: 4px;
+            border-radius: var(--r-pill);
+            border: 1px solid var(--hairline);
+            background: var(--surface-raised);
+            color: var(--text-soft);
+            font-family: inherit;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background-color var(--d-hover) var(--ease-in-out);
+          }
+          .site-nav.is-transparent .site-nav__search-pill {
+            background: var(--frost-img-bg);
+            border-color: var(--frost-img-border);
+            color: var(--paper);
+            -webkit-backdrop-filter: var(--frost-blur);
+            backdrop-filter: var(--frost-blur);
+          }
         }
-        .drawer-en {
-          animation: slideInDrawerEn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
-        }
-
-        @keyframes slideInDrawerAr {
-          from {
-            transform: translateX(100%);
-            opacity: 0;
-          }
-          to {
-            transform: translateX(0);
-            opacity: 1;
-          }
-        }
-
-        @keyframes slideInDrawerEn {
-          from {
-            transform: translateX(-100%);
-            opacity: 0;
-          }
-          to {
-            transform: translateX(0);
-            opacity: 1;
-          }
+        @media (prefers-reduced-motion: reduce) {
+          .site-nav, .site-nav__search, .site-nav__pill::before, .site-nav__pill::after { transition: none; animation: none; }
         }
       `}</style>
     </>
+  );
+}
+
+/** Language switch (same flags and labels as before). */
+function LanguageButton({ isAr, onClick }: { isAr: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={isAr ? "Switch to English" : "التحويل للغة العربية"}
+      title={isAr ? "Switch to English" : "التحويل للغة العربية"}
+      className="ds-icon-btn"
+      style={{ flexDirection: "column", gap: 2, width: "auto", minWidth: 44, padding: "0 6px" }}
+    >
+      <span style={{ width: 20, height: 13, borderRadius: 2, overflow: "hidden", display: "block" }}>
+        {isAr ? (
+          <svg viewBox="0 0 60 30" width="20" height="13" xmlns="http://www.w3.org/2000/svg">
+            <rect width="60" height="30" fill="#012169" />
+            <path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" strokeWidth="6" />
+            <path d="M0,0 L60,30 M60,0 L0,30" stroke="#C8102E" strokeWidth="4" />
+            <path d="M30,0 v30 M0,15 h60" stroke="#fff" strokeWidth="10" />
+            <path d="M30,0 v30 M0,15 h60" stroke="#C8102E" strokeWidth="6" />
+          </svg>
+        ) : (
+          <svg viewBox="0 0 60 36" width="20" height="13" xmlns="http://www.w3.org/2000/svg">
+            <rect width="60" height="12" fill="#CE1126" />
+            <rect y="12" width="60" height="12" fill="#FFFFFF" />
+            <rect y="24" width="60" height="12" fill="#000000" />
+            <circle cx="30" cy="18" r="3.2" fill="#C9A84C" />
+          </svg>
+        )}
+      </span>
+      <span style={{ fontSize: 10, lineHeight: 1, fontFamily: isAr ? "var(--font-en)" : "var(--font-ar)" }}>{isAr ? "English" : "العربية"}</span>
+    </button>
   );
 }

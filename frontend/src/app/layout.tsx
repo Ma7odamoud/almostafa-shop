@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "@/styles/design-system.css";
 import { Providers } from "./providers";
 import StyledJsxRegistry from "./registry";
 import { getPreferences } from "@/lib/preferences/server";
@@ -18,6 +19,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={prefs.locale} dir={prefs.locale === "ar" ? "rtl" : "ltr"} data-theme={prefs.theme} suppressHydrationWarning>
       <head>
+        {/* Enables scroll-reveal styles only when JavaScript can reveal them again (no invisible content without JS). */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "if('IntersectionObserver' in window)document.documentElement.classList.add('motion-ok')",
+          }}
+        />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         {/* Arabic pages use the Tajawal web font; fetching it with the HTML (instead of after the CSS) means text is
             usually drawn once in the right font, so lines don't reflow and the layout doesn't jump. ~27 KB in total. */}

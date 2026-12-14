@@ -6,7 +6,8 @@ import { useLang } from "@/lib/preferences/preferences";
 import { useCart } from "@/features/cart/cart-context";
 import { t } from "@/lib/i18n";
 import { formatPrice } from "@/lib/format";
-import { MinusIcon, PlusIcon } from "@/components/ui/Icons";
+import { MinusIcon, PlusIcon, XIcon } from "@/components/ui/Icons";
+import PageHeader from "@/components/ui/PageHeader";
 
 export default function CartPage() {
   const { locale } = useLang();
@@ -14,154 +15,119 @@ export default function CartPage() {
   const isAr = locale === "ar";
 
   return (
-    <div style={{ maxWidth: 800, margin: "0 auto", padding: "2rem 1.5rem" }}>
-      <h1 style={{ color: "var(--fg)", fontSize: "2rem", fontWeight: 400, letterSpacing: "0.06em", marginBottom: "0.5rem" }}>
-        {t(locale, "cartTitle")}
-      </h1>
-      <div className="divider-gold" />
+    <div className="ds-page">
+      <PageHeader lines={isAr ? ["سلة", "*التسوق*"] : ["Your shopping", "*cart*"]} />
 
-      {items.length === 0 ? (
-        <div style={{ textAlign: "center", padding: "4rem 0" }}>
-          <p style={{ color: "var(--fg-muted)", marginBottom: "1.5rem", fontSize: "1.1rem" }}>
-            {t(locale, "cartEmpty")}
-          </p>
-          <Link href="/fabrics" style={{
-            color: "var(--accent)",
-            border: "1px solid var(--border)",
-            padding: "0.6rem 1.5rem",
-            borderRadius: "var(--radius-sm)",
-            fontSize: "0.9rem",
-          }}>
-            {t(locale, "continueShopping")}
-          </Link>
-        </div>
-      ) : (
-        <>
-          <div style={{ display: "flex", flexDirection: "column", gap: "1rem", marginBottom: "2rem" }}>
-            {items.map((item) => {
-              const name = isAr ? item.fabricNameAr : item.fabricNameEn;
-              const hasPrice = item.pricePerMeter > 0;
-              return (
-                <div key={item.fabricId} style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  backgroundColor: "var(--bg-card)",
-                  border: "1px solid var(--border-subtle)",
-                  borderRadius: "var(--radius-sm)",
-                  padding: "1rem 1.25rem",
-                  gap: "1rem",
-                  flexWrap: "wrap",
-                }}>
-                  <div style={{ flex: 1, minWidth: 180 }}>
-                    <Link href={`/fabrics/${item.fabricId}`} style={{ color: "var(--fg)", fontWeight: 500, fontSize: "1.02rem", display: "inline-block", marginBottom: "0.35rem" }}>
-                      {name}
-                    </Link>
-                    <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
-                      <div style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        border: "1px solid var(--border)",
-                        borderRadius: "var(--radius-sm)",
-                        backgroundColor: "var(--bg)",
-                      }}>
+      <div className="ds-container">
+        {items.length === 0 ? (
+          <div className="ds-card cart-empty" data-reveal="">
+            <p className="ds-body" style={{ fontSize: 18, color: "var(--text-strong)" }}>{t(locale, "cartEmpty")}</p>
+            <Link href="/fabrics" className="ds-btn ds-btn--action">
+              {t(locale, "continueShopping")}
+            </Link>
+          </div>
+        ) : (
+          <div className="cart-layout">
+            <ul className="cart-list" data-stagger="">
+              {items.map((item) => {
+                const name = isAr ? item.fabricNameAr : item.fabricNameEn;
+                const hasPrice = item.pricePerMeter > 0;
+                return (
+                  <li key={item.fabricId} className="ds-card cart-row" data-reveal="">
+                    <div className="cart-row__top">
+                      <Link href={`/fabrics/${item.fabricId}`} className="ds-card-title ds-link">
+                        {name}
+                      </Link>
+                      <button
+                        type="button"
+                        className="ds-icon-btn"
+                        onClick={() => removeItem(item.fabricId)}
+                        aria-label={`${t(locale, "remove")}: ${name}`}
+                        title={t(locale, "remove")}
+                        style={{ color: "var(--text-soft)", marginTop: -10, marginInlineEnd: -10 }}
+                      >
+                        <XIcon size={16} />
+                      </button>
+                    </div>
+                    <div className="cart-row__bottom">
+                      <div className="cart-stepper">
                         <button
                           type="button"
+                          className="ds-icon-btn"
                           onClick={() => updateItemMeters(item.fabricId, Math.max(0.5, item.meters - 0.5))}
                           aria-label={isAr ? "تقليل الأمتار" : "Decrease meters"}
-                          style={{ background: "none", border: "none", color: "var(--fg)", width: 32, height: 32, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
                         >
-                          <MinusIcon size={13} />
+                          <MinusIcon size={14} />
                         </button>
-                        <span style={{ minWidth: 52, textAlign: "center", fontSize: "0.85rem", fontWeight: 600, color: "var(--fg)" }}>
+                        <span>
                           {item.meters} {isAr ? "م" : "m"}
                         </span>
                         <button
                           type="button"
+                          className="ds-icon-btn"
                           onClick={() => updateItemMeters(item.fabricId, item.meters + 0.5)}
                           aria-label={isAr ? "زيادة الأمتار" : "Increase meters"}
-                          style={{ background: "none", border: "none", color: "var(--fg)", width: 32, height: 32, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
                         >
-                          <PlusIcon size={13} />
+                          <PlusIcon size={14} />
                         </button>
                       </div>
-                      {hasPrice && (
-                        <span style={{ color: "var(--fg-muted)", fontSize: "0.82rem" }}>
-                          × {formatPrice(item.pricePerMeter, locale)}
-                        </span>
-                      )}
+                      <div style={{ textAlign: "end" }}>
+                        <p className="ds-price" style={{ fontSize: 17 }}>
+                          {hasPrice ? formatPrice(item.meters * item.pricePerMeter, locale) : t(locale, "demoPrice")}
+                        </p>
+                        {hasPrice && (
+                          <p className="ds-label" style={{ color: "var(--text-soft)", marginTop: 2 }}>
+                            × {formatPrice(item.pricePerMeter, locale)}
+                          </p>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                  <div style={{ textAlign: "end" }}>
-                    <p style={{ color: "var(--price)", fontSize: "1.1rem", fontWeight: 500, marginBottom: "0.5rem" }}>
-                      {hasPrice ? formatPrice(item.meters * item.pricePerMeter, locale) : t(locale, "demoPrice")}
-                    </p>
-                    <button
-                      onClick={() => removeItem(item.fabricId)}
-                      style={{
-                        background: "none",
-                        border: "1px solid var(--border-subtle)",
-                        color: "var(--fg-muted)",
-                        borderRadius: "var(--radius-sm)",
-                        padding: "0.25rem 0.65rem",
-                        cursor: "pointer",
-                        fontSize: "0.78rem",
-                        transition: "color 0.2s, border-color 0.2s",
-                      }}
-                      onMouseEnter={(e) => { e.currentTarget.style.color = "#e55"; e.currentTarget.style.borderColor = "#e55"; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.color = "var(--fg-muted)"; e.currentTarget.style.borderColor = "var(--border-subtle)"; }}
-                    >
-                      {t(locale, "remove")}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                  </li>
+                );
+              })}
+            </ul>
 
-          <div className="divider-gold" />
-
-          {/* Delivery */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "1rem", marginBottom: "0.75rem" }}>
-            <span style={{ color: "var(--fg-body)", fontSize: "0.95rem" }}>{t(locale, "deliveryFee")}</span>
-            <span style={{ color: "var(--fg-muted)", fontSize: "0.9rem" }}>{t(locale, "deliveryFeeTbc")}</span>
+            <aside className="ds-card cart-summary" data-reveal="">
+              <div className="cart-summary__line">
+                <span>{t(locale, "deliveryFee")}</span>
+                <span style={{ color: "var(--text-soft)" }}>{t(locale, "deliveryFeeTbc")}</span>
+              </div>
+              <div className="cart-summary__line cart-summary__total">
+                <span>{t(locale, "total")}</span>
+                <span className="ds-price" style={{ fontSize: 22 }}>
+                  {total > 0 ? formatPrice(total, locale) : t(locale, "demoPrice")}
+                </span>
+              </div>
+              <p className="ds-field-hint" style={{ lineHeight: 1.6 }}>{t(locale, "deliveryNote")}</p>
+              <Link href="/payment" className="ds-btn ds-btn--action" style={{ width: "100%", minHeight: 52 }}>
+                {t(locale, "checkout")}
+              </Link>
+              <Link href="/fabrics" className="ds-link cart-summary__more">
+                {t(locale, "continueShopping")}
+              </Link>
+            </aside>
           </div>
+        )}
+      </div>
 
-          {/* Total */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem" }}>
-            <span style={{ color: "var(--fg)", fontSize: "1.1rem" }}>{t(locale, "total")}</span>
-            <span style={{ color: "var(--price)", fontSize: "1.3rem", fontWeight: 600 }}>
-              {total > 0 ? formatPrice(total, locale) : t(locale, "demoPrice")}
-            </span>
-          </div>
-          <p style={{ color: "var(--fg-muted)", fontSize: "0.82rem", lineHeight: 1.6, marginBottom: "1.5rem" }}>
-            {t(locale, "deliveryNote")}
-          </p>
-
-          <div style={{ display: "flex", gap: "1rem", justifyContent: "flex-end", flexWrap: "wrap" }}>
-            <Link href="/fabrics" style={{
-              border: "1px solid var(--border)",
-              color: "var(--fg-muted)",
-              padding: "0.7rem 1.5rem",
-              borderRadius: "var(--radius-sm)",
-              fontSize: "0.9rem",
-            }}>
-              {t(locale, "continueShopping")}
-            </Link>
-            <Link href="/payment" style={{
-              background: "var(--btn-bg)",
-              color: "var(--btn-fg)",
-              padding: "0.7rem 2rem",
-              borderRadius: "var(--radius-sm)",
-              fontSize: "0.95rem",
-              fontWeight: 600,
-              letterSpacing: "0.06em",
-            }}>
-              {t(locale, "checkout")}
-            </Link>
-          </div>
-        </>
-      )}
+      <style jsx global>{`
+        .cart-empty { display: flex; flex-direction: column; align-items: center; gap: 24px; padding-block: 56px; text-align: center; }
+        .cart-layout { display: grid; gap: 24px; align-items: start; }
+        .cart-list { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+        .cart-row { display: flex; flex-direction: column; gap: 12px; }
+        .cart-row__top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+        .cart-row__bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .cart-stepper { display: inline-flex; align-items: center; border: 1px solid var(--hairline); border-radius: var(--r-pill); background: var(--surface); }
+        .cart-stepper span { min-width: 60px; text-align: center; font-size: 15px; font-weight: var(--w-medium); color: var(--text-strong); }
+        .cart-summary { display: flex; flex-direction: column; gap: 16px; }
+        .cart-summary__line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 15px; color: var(--text); }
+        .cart-summary__total { padding-top: 16px; border-top: 1px solid var(--hairline); color: var(--text-strong); font-size: 17px; }
+        .cart-summary__more { align-self: center; min-height: 44px; display: inline-flex; align-items: center; color: var(--text-strong); }
+        @media (min-width: 900px) {
+          .cart-layout { grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 32px; }
+          .cart-summary { position: sticky; top: calc(var(--nav-h) + var(--nav-top) + 24px); }
+        }
+      `}</style>
     </div>
   );
 }
