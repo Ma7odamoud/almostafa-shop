@@ -106,6 +106,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fabrics/{id}/notify-me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask for one message when a sold-out fabric is available again (Egyptian mobile; e-mail required while messages go by e-mail). */
+        post: operations["NotifyMeWhenBack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notify/unsubscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel a back-in-stock request with the token from the message link. */
+        post: operations["UnsubscribeBackInStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -181,10 +215,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List all fabrics, including hidden ones. */
+        /** List all website fabrics with their shop fabric (price, available metres, listing), including ones not on the website. */
         get: operations["AdminListFabrics"];
         put?: never;
-        post: operations["AdminCreateFabric"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -199,15 +233,16 @@ export interface paths {
             cookie?: never;
         };
         get: operations["AdminGetFabric"];
-        put: operations["AdminUpdateFabric"];
+        put?: never;
         post?: never;
+        /** Delete a website fabric that is not on the website (e.g. an old one with no shop fabric). */
         delete: operations["AdminDeleteFabric"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/fabrics/{id}/visibility": {
+    "/api/v1/admin/fabrics/{id}/display": {
         parameters: {
             query?: never;
             header?: never;
@@ -215,13 +250,30 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /** Edit what the website owns: photos, display names, description, colour, material, pattern, specifications. */
+        put: operations["AdminUpdateFabricDisplay"];
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Show or hide a fabric from customers. */
-        patch: operations["AdminSetFabricVisibility"];
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/fabrics/{id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Link a website fabric to a shop fabric (null unlinks it). */
+        put: operations["AdminLinkFabric"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/admin/orders": {
@@ -258,10 +310,99 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/system-fabrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Shop fabrics (not archived) with the website fabric linked to each, for linking. */
+        get: operations["AdminListSystemFabrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/back-in-stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Customers waiting for each fabric, with a ready WhatsApp link. */
+        get: operations["AdminListBackInStock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/notification-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AdminGetNotificationSettings"];
+        /** Send back-in-stock messages by e-mail or WhatsApp. */
+        put: operations["AdminSetNotificationSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AdminFabricDto: {
+            id: string;
+            nameAr: string;
+            nameEn: string;
+            descriptionAr: string;
+            descriptionEn: string;
+            color: string;
+            colorLabel: components["schemas"]["LocalizedTextDto"];
+            material: string;
+            materialLabel: components["schemas"]["LocalizedTextDto"];
+            pattern: string;
+            patternLabel: components["schemas"]["LocalizedTextDto"];
+            photos: components["schemas"]["FabricPhotoDto"][];
+            /** Format: date-time */
+            updatedAt: string;
+            compositionAr: string;
+            compositionEn: string;
+            /** Format: double */
+            widthCm: null | number;
+            /** Format: int32 */
+            weightGsm: null | number;
+            season: null | string;
+            careAr: string;
+            careEn: string;
+            system: null | components["schemas"]["SystemFabricDto"];
+            listed: boolean;
+            /** Format: int32 */
+            waitingForStock: number;
+        };
+        BackInStockFabricDto: {
+            fabricId: string;
+            nameAr: string;
+            nameEn: string;
+            /** Format: double */
+            availableMeters: number;
+            listed: boolean;
+            customers: components["schemas"]["WaitingCustomerDto"][];
+        };
         CheckoutChoiceDto: {
             value: string;
             labelAr: string;
@@ -287,8 +428,9 @@ export interface components {
             descriptionEn: string;
             /** Format: double */
             pricePerMeter: number;
+            availability: string;
             /** Format: double */
-            stockMeters: number;
+            remainingMeters: null | number;
             color: string;
             colorLabel: components["schemas"]["LocalizedTextDto"];
             material: string;
@@ -298,7 +440,6 @@ export interface components {
             category: string;
             categoryLabel: components["schemas"]["LocalizedTextDto"];
             photos: components["schemas"]["FabricPhotoDto"][];
-            hidden: boolean;
             /** Format: date-time */
             updatedAt: string;
             compositionAr: string;
@@ -328,8 +469,9 @@ export interface components {
             nameEn: string;
             /** Format: double */
             pricePerMeter: number;
+            availability: string;
             /** Format: double */
-            stockMeters: number;
+            remainingMeters: null | number;
             color: string;
             colorLabel: components["schemas"]["LocalizedTextDto"];
             material: string;
@@ -358,6 +500,10 @@ export interface components {
         };
         /** Format: binary */
         IFormFile: string;
+        LinkFabricRequest: {
+            /** Format: int32 */
+            systemFabricId: null | number;
+        };
         LocalizedTextDto: {
             ar: string;
             en: string;
@@ -365,6 +511,20 @@ export interface components {
         LoginRequest: {
             email: null | string;
             password: null | string;
+        };
+        NotificationSettingsDto: {
+            channel: string;
+            emailConfigured: boolean;
+            whatsAppConfigured: boolean;
+        };
+        NotifyMeRequest: {
+            phone: null | string;
+            email: null | string;
+            consent: boolean;
+        };
+        NotifyMeResultDto: {
+            channel: string;
+            alreadyWaiting: boolean;
         };
         OrderConfirmationDto: {
             orderId: string;
@@ -401,8 +561,8 @@ export interface components {
             /** Format: double */
             lineTotal: number;
         };
-        PagedResultOfFabricDto: {
-            items: components["schemas"]["FabricDto"][];
+        PagedResultOfAdminFabricDto: {
+            items: components["schemas"]["AdminFabricDto"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -457,29 +617,39 @@ export interface components {
             detail?: null | string;
             instance?: null | string;
         };
-        SetFabricVisibilityRequest: {
-            hidden: boolean;
+        SetNotificationSettingsRequest: {
+            channel: null | string;
         };
-        UploadResultDto: {
-            url: string;
+        SystemFabricDto: {
+            /** Format: int32 */
+            id: number;
+            sku: string;
+            name: string;
+            typeName: null | string;
+            /** Format: double */
+            pricePerMeter: number;
+            /** Format: double */
+            availableMeters: number;
+            showOnWebsite: boolean;
+            isArchived: boolean;
+            listed: boolean;
+            linkedFabricId: null | string;
         };
-        UpsertFabricRequest: {
+        UnsubscribeResultDto: {
+            fabricNameAr: string;
+            fabricNameEn: string;
+        };
+        UpdateFabricDisplayRequest: {
             nameAr: null | string;
             nameEn: null | string;
             descriptionAr: null | string;
             descriptionEn: null | string;
-            /** Format: double */
-            pricePerMeter: number;
-            /** Format: double */
-            stockMeters: number;
             color: null | string;
             colorLabel: null | components["schemas"]["LocalizedTextDto"];
             material: null | string;
             materialLabel: null | components["schemas"]["LocalizedTextDto"];
             pattern: null | string;
-            category: null | string;
             photos: null | components["schemas"]["FabricPhotoDto"][];
-            hidden: boolean;
             compositionAr?: null | string;
             compositionEn?: null | string;
             /** Format: double */
@@ -489,6 +659,18 @@ export interface components {
             season?: null | string;
             careAr?: null | string;
             careEn?: null | string;
+        };
+        UploadResultDto: {
+            url: string;
+        };
+        WaitingCustomerDto: {
+            /** Format: uuid */
+            id: string;
+            phone: string;
+            email: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            whatsAppLink: string;
         };
     };
     responses: never;
@@ -694,6 +876,90 @@ export interface operations {
             };
         };
     };
+    NotifyMeWhenBack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotifyMeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotifyMeResultDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UnsubscribeBackInStock: {
+        parameters: {
+            query?: {
+                token?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnsubscribeResultDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     Login: {
         parameters: {
             query?: never;
@@ -834,58 +1100,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PagedResultOfFabricDto"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    AdminCreateFabric: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpsertFabricRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FabricDto"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    "application/json": components["schemas"]["PagedResultOfAdminFabricDto"];
                 };
             };
             /** @description Unauthorized */
@@ -925,69 +1140,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FabricDto"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    AdminUpdateFabric: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpsertFabricRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FabricDto"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    "application/json": components["schemas"]["AdminFabricDto"];
                 };
             };
             /** @description Unauthorized */
@@ -1064,9 +1217,18 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    AdminSetFabricVisibility: {
+    AdminUpdateFabricDisplay: {
         parameters: {
             query?: never;
             header?: never;
@@ -1077,7 +1239,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SetFabricVisibilityRequest"];
+                "application/json": components["schemas"]["UpdateFabricDisplayRequest"];
             };
         };
         responses: {
@@ -1087,7 +1249,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FabricDto"];
+                    "application/json": components["schemas"]["AdminFabricDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
             /** @description Unauthorized */
@@ -1110,6 +1281,68 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AdminLinkFabric: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkFabricRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminFabricDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1213,6 +1446,173 @@ export interface operations {
             };
             /** @description Unsupported Media Type */
             415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AdminListSystemFabrics: {
+        parameters: {
+            query?: {
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemFabricDto"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AdminListBackInStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackInStockFabricDto"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AdminGetNotificationSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationSettingsDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AdminSetNotificationSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetNotificationSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationSettingsDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

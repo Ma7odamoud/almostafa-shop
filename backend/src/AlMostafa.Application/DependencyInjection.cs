@@ -1,6 +1,7 @@
 using AlMostafa.Application.Catalog;
 using AlMostafa.Application.Identity;
 using AlMostafa.Application.Media;
+using AlMostafa.Application.Notifications;
 using AlMostafa.Application.Ordering;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,6 +20,7 @@ public static class DependencyInjection
         services.AddScoped<OrderService>();
         services.AddScoped<AuthService>();
         services.AddScoped<MediaService>();
+        services.AddScoped<BackInStockService>();
         return services;
     }
 }

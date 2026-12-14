@@ -1,5 +1,6 @@
 using AlMostafa.Application.Common;
 using AlMostafa.Domain.Catalog;
+using AlMostafa.Domain.Notifications;
 using AlMostafa.Domain.Ordering;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
@@ -13,6 +14,17 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 {
     public DbSet<Fabric> Fabrics => Set<Fabric>();
     public DbSet<Order> Orders => Set<Order>();
+    public DbSet<SystemFabric> SystemFabrics => Set<SystemFabric>();
+    public DbSet<BackInStockRequest> BackInStockRequests => Set<BackInStockRequest>();
+    public DbSet<OutboxMessage> Outbox => Set<OutboxMessage>();
+    public DbSet<NotificationSettings> NotificationSettings => Set<NotificationSettings>();
+
+    /// <summary>
+    /// The website's own tables live in the <c>web</c> schema of the shared cloud database; the shop system's tables
+    /// are in <c>dbo</c> (both have a "fabrics" table). The website reads the system only through
+    /// <c>dbo.v_website_fabrics</c>.
+    /// </summary>
+    public const string Schema = "web";
 
     /// <summary>ASP.NET Core Data Protection keys (encrypt session cookies), shared by all API instances and kept across restarts.</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -20,6 +32,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.HasDefaultSchema(Schema);
 
         // Keep every table in the same snake_case style (the Identity defaults are PascalCase "AspNet*").
         builder.Entity<IdentityUser>().ToTable("identity_users");

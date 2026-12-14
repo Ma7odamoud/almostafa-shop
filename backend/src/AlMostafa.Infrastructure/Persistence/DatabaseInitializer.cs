@@ -68,6 +68,9 @@ public static class DatabaseInitializer
             await DisableAutoCloseAsync(db, logger, cancellationToken);
         }
 
+        if (configuration.GetValue(SystemStandIn.ConfigKey, false))
+            await SystemStandIn.EnsureAsync(db, logger, cancellationToken);
+
         await BackfillSearchTextAsync(db, logger, cancellationToken);
 
         await services.GetRequiredService<AdminSeeder>().SeedAsync();

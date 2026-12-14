@@ -4,7 +4,7 @@ using AlMostafa.Domain.Common;
 
 namespace AlMostafa.Application.Catalog;
 
-/// <summary>Storefront (read-only) catalogue use cases.</summary>
+/// <summary>Storefront (read-only) catalogue use cases. Only fabrics the owner put on the website are visible.</summary>
 public sealed class CatalogService(IFabricRepository fabrics) : ICatalogPricing
 {
     public const int MaxSimilar = 12;
@@ -18,20 +18,27 @@ public sealed class CatalogService(IFabricRepository fabrics) : ICatalogPricing
 
     public async Task<IReadOnlyList<FabricSummaryDto>> GetSimilarAsync(string id, int limit, CancellationToken cancellationToken)
     {
-        var fabric = await fabrics.FindAsync(id, cancellationToken);
-        if (fabric is null || fabric.Hidden)
-            throw new NotFoundException("Fabric", id);
+        var fabric = await FindListedAsync(id, cancellationToken);
         return await fabrics.FindSimilarAsync(fabric, Math.Clamp(limit, 1, MaxSimilar), cancellationToken);
     }
 
     public async Task<FabricDto> GetAsync(string id, CancellationToken cancellationToken)
     {
-        var fabric = await fabrics.FindAsync(id, cancellationToken);
-        // Hidden fabrics are indistinguishable from missing ones for customers.
-        if (fabric is null || fabric.Hidden)
-            throw new NotFoundException("Fabric", id);
-        return FabricDto.From(fabric);
+        var fabric = await FindListedAsync(id, cancellationToken);
+        return FabricDto.From(fabric, fabric.System!);
     }
+
+    /// <summary>A fabric customers can see; anything else is indistinguishable from a missing one.</summary>
+    internal async Task<Fabric> FindListedAsync(string id, CancellationToken cancellationToken)
+    {
+        var fabric = await fabrics.FindAsync(id, cancellationToken);
+        if (fabric?.System is not { IsListed: true })
+            throw new NotFoundException("Fabric", id);
+        return fabric;
+    }
+
+    /// <summary>Any website fabric (listed or not), e.g. to name it in an unsubscribe page.</summary>
+    internal Task<Fabric?> FindAnyAsync(string id, CancellationToken cancellationToken) => fabrics.FindAsync(id, cancellationToken);
 
     public async Task<FabricFacetsDto> GetFacetsAsync(CancellationToken cancellationToken)
     {
@@ -40,7 +47,7 @@ public sealed class CatalogService(IFabricRepository fabrics) : ICatalogPricing
             ToOptions(sets.Colors),
             ToOptions(sets.Patterns),
             ToOptions(sets.Materials),
-            ToOptions(FabricTaxonomy.Categories));
+            ToOptions(sets.Categories));
     }
 
     async Task<IReadOnlyDictionary<string, FabricPriceSnapshot>> ICatalogPricing.GetOrderableFabricsAsync(
@@ -48,8 +55,8 @@ public sealed class CatalogService(IFabricRepository fabrics) : ICatalogPricing
     {
         var found = await fabrics.FindManyAsync(fabricIds, cancellationToken);
         return found
-            .Where(f => !f.Hidden)
-            .ToDictionary(f => f.Id, f => new FabricPriceSnapshot(f.Id, f.Name, f.PricePerMeter));
+            .Where(f => f.System is { IsListed: true })
+            .ToDictionary(f => f.Id, f => new FabricPriceSnapshot(f.Id, f.Name, f.System!.PricePerMeter, f.System.AvailableMeters));
     }
 
     internal static FabricSearchCriteria Normalize(FabricSearchCriteria c) => c with

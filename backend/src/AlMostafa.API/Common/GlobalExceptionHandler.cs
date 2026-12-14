@@ -20,6 +20,11 @@ internal sealed class GlobalExceptionHandler(
     private static readonly Dictionary<string, int> DomainStatusCodes = new(StringComparer.Ordinal)
     {
         ["fabric_unavailable"] = StatusCodes.Status409Conflict,
+        ["fabric_sold_out"] = StatusCodes.Status409Conflict,
+        ["not_enough_stock"] = StatusCodes.Status409Conflict,
+        ["in_stock"] = StatusCodes.Status409Conflict,
+        ["already_linked"] = StatusCodes.Status409Conflict,
+        ["fabric_listed"] = StatusCodes.Status409Conflict,
         ["file_too_large"] = StatusCodes.Status413PayloadTooLarge,
         ["unsupported_media_type"] = StatusCodes.Status415UnsupportedMediaType,
     };

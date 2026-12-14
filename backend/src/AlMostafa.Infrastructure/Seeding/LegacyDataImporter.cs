@@ -25,7 +25,9 @@ public sealed class LegacyImportOptions
 /// <summary>
 /// One-way, non-destructive import of the original JSON file store into the database.
 /// <list type="bullet">
-///   <item>Fabrics are imported only while the fabrics table is empty (first boot), preserving ids and file order.</item>
+///   <item>Fabrics are imported only while the fabrics table is empty (first boot), preserving ids and file order.
+///   Only how they look is kept: price, stock, category and visibility now come from the shop system, after the
+///   owner links each one to a shop fabric in the admin.</item>
 ///   <item>Orders are imported by id; orders already in the database are left untouched.</item>
 ///   <item>Uploaded photos are copied, never moved or overwritten, so <c>/uploads/...</c> URLs keep working.</item>
 ///   <item>The source files are only read.</item>
@@ -75,14 +77,10 @@ internal sealed class LegacyDataImporter(
                 var details = new FabricDetails(
                     new LocalizedText(f.NameAr, f.NameEn),
                     new LocalizedText(f.DescriptionAr, f.DescriptionEn),
-                    f.PricePerMeter,
-                    f.StockMeters,
                     new FabricAttribute(f.Color, Label(f.ColorLabel)),
                     new FabricAttribute(f.Material, Label(f.MaterialLabel)),
                     f.Pattern ?? "other",
-                    f.Category ?? string.Empty,
-                    [.. (f.Photos ?? []).Select(p => new FabricPhoto(p.Src ?? string.Empty, p.Alt))],
-                    f.Hidden);
+                    [.. (f.Photos ?? []).Select(p => new FabricPhoto(p.Src ?? string.Empty, p.Alt))]);
                 db.Fabrics.Add(Fabric.Create(f.Id ?? string.Empty, details, baseTime.AddSeconds(i)));
                 imported++;
             }

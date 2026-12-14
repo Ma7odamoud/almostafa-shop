@@ -7,6 +7,8 @@ namespace AlMostafa.Infrastructure.Persistence.Configurations;
 
 internal sealed class FabricConfiguration : IEntityTypeConfiguration<Fabric>
 {
+    public const string LinkIndex = "ux_fabrics_system_fabric_id";
+
     public void Configure(EntityTypeBuilder<Fabric> b)
     {
         b.ToTable("fabrics");
@@ -16,13 +18,9 @@ internal sealed class FabricConfiguration : IEntityTypeConfiguration<Fabric>
         Localized(b.ComplexProperty(f => f.Name), "name", Fabric.MaxNameLength);
         Localized(b.ComplexProperty(f => f.Description), "description", Fabric.MaxDescriptionLength);
 
-        b.Property(f => f.PricePerMeter).HasPrecision(12, 2);
-        b.Property(f => f.StockMeters).HasPrecision(12, 2);
-
         Attribute(b.ComplexProperty(f => f.Color), "color");
         Attribute(b.ComplexProperty(f => f.Material), "material");
         Attribute(b.ComplexProperty(f => f.Pattern), "pattern");
-        Attribute(b.ComplexProperty(f => f.Category), "category");
 
         // Photos are an ordered value list that is always loaded with the fabric -> a single JSON column.
         b.ComplexProperty(f => f.Specifications, spec =>
@@ -43,9 +41,12 @@ internal sealed class FabricConfiguration : IEntityTypeConfiguration<Fabric>
             photos.Property(p => p.Alt);
         });
 
-        b.Ignore(f => f.HasPrice);
+        // The shop system's fabric (dbo.v_website_fabrics): price, availability, category and listing come from it.
+        // No foreign key: the system owns its tables and may replace their rows (full upload from the shop).
+        b.HasOne(f => f.System).WithMany().HasForeignKey(f => f.SystemFabricId).IsRequired(false);
+        b.HasIndex(f => f.SystemFabricId).IsUnique().HasDatabaseName(LinkIndex).HasFilter("system_fabric_id IS NOT NULL");
 
-        // Default catalogue order (and admin list). A boolean index on "hidden" is never selective enough to be used.
+        // Default catalogue order (and admin list).
         b.HasIndex(f => f.CreatedAt);
 
         // Search: one normalised column matched with LIKE '%term%' (nvarchar(max): not indexable on SQL Server).
@@ -66,5 +67,23 @@ internal sealed class FabricConfiguration : IEntityTypeConfiguration<Fabric>
         label.Property(t => t.Ar).HasColumnName(prefix + "_label_ar").HasMaxLength(FabricAttribute.MaxLabelLength).IsRequired();
         label.Property(t => t.En).HasColumnName(prefix + "_label_en").HasMaxLength(FabricAttribute.MaxLabelLength).IsRequired();
         label.Ignore(t => t.IsEmpty);
+    }
+}
+
+/// <summary>The shop system's view of its fabrics (dbo schema, owned and migrated by the shop system, never by the website).</summary>
+internal sealed class SystemFabricConfiguration : IEntityTypeConfiguration<SystemFabric>
+{
+    public const string ViewSchema = "dbo";
+    public const string ViewName = "v_website_fabrics";
+
+    public void Configure(EntityTypeBuilder<SystemFabric> b)
+    {
+        b.ToView(ViewName, ViewSchema);
+        b.HasKey(s => s.Id);
+        b.Property(s => s.Id).ValueGeneratedNever();
+        b.Ignore(s => s.IsListed);
+        b.Ignore(s => s.PricePerMeter);
+        b.Ignore(s => s.AvailableMeters);
+        b.Ignore(s => s.Category);
     }
 }

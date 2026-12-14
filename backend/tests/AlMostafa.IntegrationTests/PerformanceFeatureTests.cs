@@ -6,41 +6,36 @@ namespace AlMostafa.IntegrationTests;
 
 public class PerformanceFeatureTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
-    private static object Fabric(string nameEn, string nameAr, decimal price, string category = "suit", string material = "wool", string color = "navy") => new
-    {
-        nameAr, nameEn, pricePerMeter = price, stockMeters = 0,
-        color, colorLabel = new { ar = "لون", en = color },
-        material, materialLabel = new { ar = "خامة", en = material },
-        pattern = "plain", category, photos = Array.Empty<object>(), hidden = false,
-    };
-
     [Fact]
-    public async Task Cached_listing_is_refreshed_immediately_after_an_admin_change()
+    public async Task Cached_listing_is_refreshed_after_an_admin_change_and_follows_the_shop_within_seconds()
     {
         var ct = TestContext.Current.CancellationToken;
         var admin = await factory.CreateAdminClientAsync();
         var anon = factory.CreateClient();
-        var id = (await (await admin.PostAsJsonAsync("/api/v1/admin/fabrics", Fabric("Cache Probe Cloth", "قماش", 100m), ct)).JsonAsync()).GetProperty("id").GetString();
+        var id = await factory.PresentedFabricAsync(admin, "Cache Probe Cloth", price: 100m);
 
-        async Task<decimal?> PublicPrice()
+        async Task<string?> PublicName()
         {
             var list = await (await anon.GetAsync("/api/v1/fabrics?search=cache%20probe", ct)).JsonAsync();
-            return list.GetProperty("items").EnumerateArray().Select(f => (decimal?)f.GetProperty("pricePerMeter").GetDecimal()).FirstOrDefault();
+            return list.GetProperty("items").EnumerateArray().Select(f => f.GetProperty("nameAr").GetString()).FirstOrDefault();
         }
 
-        Assert.Equal(100m, await PublicPrice());
-        Assert.Equal(100m, await PublicPrice()); // served from cache
-        await admin.PutAsJsonAsync($"/api/v1/admin/fabrics/{id}", Fabric("Cache Probe Cloth", "قماش", 250m), ct);
-        Assert.Equal(250m, await PublicPrice());
+        Assert.Equal("حرير", await PublicName());
+        Assert.Equal("حرير", await PublicName()); // served from cache
+        await admin.PutAsJsonAsync($"/api/v1/admin/fabrics/{id}/display", TestHelpers.Display("Cache Probe Cloth", "حرير طبيعي"), ct);
+        Assert.Equal("حرير طبيعي", await PublicName());
 
-        await admin.PatchAsJsonAsync($"/api/v1/admin/fabrics/{id}/visibility", new { hidden = true }, ct);
-        Assert.Null(await PublicPrice());
+        // Hidden in the shop: gone from the website once the short cache expires.
+        await factory.SetShopFabricAsync(Shop.ShopId(id), show: false);
         Assert.Equal(HttpStatusCode.NotFound, (await anon.GetAsync($"/api/v1/fabrics/{id}", ct)).StatusCode);
+        await Task.Delay(TimeSpan.FromSeconds(6), ct);
+        Assert.Null(await PublicName());
     }
 
     [Fact]
     public async Task Listing_returns_card_sized_summaries_without_descriptions()
     {
+        await factory.ListedFabricAsync("Card fabric");
         var item = (await (await factory.CreateClient().GetAsync("/api/v1/fabrics?pageSize=1", TestContext.Current.CancellationToken)).JsonAsync())
             .GetProperty("items")[0];
 
@@ -48,6 +43,7 @@ public class PerformanceFeatureTests(ApiFactory factory) : IClassFixture<ApiFact
         Assert.True(item.TryGetProperty("photos", out _));
         Assert.False(item.TryGetProperty("descriptionEn", out _));
         Assert.False(item.TryGetProperty("compositionEn", out _));
+        Assert.False(item.TryGetProperty("stockMeters", out _)); // the exact stock is never published
     }
 
     [Theory]
@@ -58,7 +54,8 @@ public class PerformanceFeatureTests(ApiFactory factory) : IClassFixture<ApiFact
     {
         var ct = TestContext.Current.CancellationToken;
         var admin = await factory.CreateAdminClientAsync();
-        await admin.PostAsJsonAsync("/api/v1/admin/fabrics", Fabric("Royal Blue Linen", "كتان أزرق ملكي", 90m, material: "linen"), ct);
+        if (!(await (await factory.CreateClient().GetAsync("/api/v1/fabrics?search=royal", ct)).JsonAsync()).GetProperty("items").EnumerateArray().Any())
+            await factory.PresentedFabricAsync(admin, "Royal Blue Linen", price: 90m, material: "linen", nameAr: "كتان أزرق ملكي");
 
         var body = await (await factory.CreateClient().GetAsync("/api/v1/fabrics?search=" + Uri.EscapeDataString(query), ct)).JsonAsync();
         Assert.Contains(body.GetProperty("items").EnumerateArray(), f => f.GetProperty("nameEn").GetString() == "Royal Blue Linen");
@@ -69,13 +66,13 @@ public class PerformanceFeatureTests(ApiFactory factory) : IClassFixture<ApiFact
     {
         var ct = TestContext.Current.CancellationToken;
         var admin = await factory.CreateAdminClientAsync();
-        async Task<string> Create(string name, string category, string material, string color) =>
-            (await (await admin.PostAsJsonAsync("/api/v1/admin/fabrics", Fabric(name, "ق", 10m, category, material, color), ct)).JsonAsync()).GetProperty("id").GetString()!;
+        Task<string> Create(string name, string type, string material, string color) =>
+            factory.PresentedFabricAsync(admin, name, type: type, material: material, color: color);
 
-        var target = await Create("Sim Target", "coat", "mohair", "olive");
-        var best = await Create("Sim Best", "coat", "mohair", "olive");
-        var sameCategory = await Create("Sim Category", "coat", "silk", "white");
-        await Create("Sim Unrelated", "trousers", "cotton", "white");
+        var target = await Create("Sim Target", "معطف", "mohair", "olive");
+        var best = await Create("Sim Best", "معطف", "mohair", "olive");
+        var sameCategory = await Create("Sim Category", "معطف", "silk", "white");
+        await Create("Sim Unrelated", "بنطلون", "cotton", "white");
 
         var similar = await (await factory.CreateClient().GetAsync($"/api/v1/fabrics/{target}/similar?limit=4", ct)).JsonAsync();
         var ids = similar.EnumerateArray().Select(f => f.GetProperty("id").GetString()).ToList();
@@ -92,7 +89,8 @@ public class PerformanceFeatureTests(ApiFactory factory) : IClassFixture<ApiFact
         var ct = TestContext.Current.CancellationToken;
         var client = factory.CreateClient();
         var key = Guid.NewGuid().ToString();
-        var body = new { items = new[] { new { fabricId = "fab-001", meters = 2m } }, name = "Idem", phone = "01012345678", governorate = "cairo", area = "Maadi", address = "x", paymentMethod = "cod" };
+        var fabricId = await factory.ListedFabricAsync("Idempotency fabric");
+        var body = new { items = new[] { new { fabricId, meters = 2m } }, name = "Idem", phone = "01012345678", governorate = "cairo", area = "Maadi", address = "x", paymentMethod = "cod" };
         HttpRequestMessage Request() => new(HttpMethod.Post, "/api/v1/orders") { Content = JsonContent.Create(body), Headers = { { "Idempotency-Key", key } } };
 
         // A double tap: two submissions racing, then a later retry.

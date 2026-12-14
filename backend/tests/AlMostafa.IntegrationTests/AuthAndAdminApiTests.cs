@@ -40,7 +40,8 @@ public class AuthAndAdminApiTests(ApiFactory factory) : IClassFixture<ApiFactory
     [Theory]
     [InlineData("GET", "/api/v1/admin/fabrics")]
     [InlineData("GET", "/api/v1/admin/orders")]
-    [InlineData("POST", "/api/v1/admin/fabrics")]
+    [InlineData("PUT", "/api/v1/admin/fabrics/fab-001/display")]
+    [InlineData("GET", "/api/v1/admin/back-in-stock")]
     [InlineData("DELETE", "/api/v1/admin/fabrics/fab-001")]
     [InlineData("GET", "/api/v1/auth/me")]
     public async Task Admin_endpoints_require_authentication(string method, string url)
@@ -57,52 +58,76 @@ public class AuthAndAdminApiTests(ApiFactory factory) : IClassFixture<ApiFactory
         await client.PostAsJsonAsync("/api/v1/auth/login", new { email = ApiFactory.AdminEmail, password = ApiFactory.AdminPassword }, ct);
 
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/v1/admin/fabrics", ct)).StatusCode);
-        var response = await client.PostAsJsonAsync("/api/v1/admin/fabrics", TestHelpers.NewFabric(), ct);
+        var response = await client.PutAsJsonAsync("/api/v1/admin/fabrics/fab-001/display", TestHelpers.Display(), ct);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.Equal("invalid_csrf_token", (await response.JsonAsync()).GetProperty("code").GetString());
     }
 
     [Fact]
-    public async Task Admin_can_manage_the_full_fabric_lifecycle()
+    public async Task Admin_edits_only_how_a_shop_fabric_is_presented()
     {
         var ct = TestContext.Current.CancellationToken;
         var admin = await factory.CreateAdminClientAsync();
         var anonymous = factory.CreateClient();
 
-        var created = await admin.PostAsJsonAsync("/api/v1/admin/fabrics", TestHelpers.NewFabric("Lifecycle"), ct);
-        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
-        var id = (await created.JsonAsync()).GetProperty("id").GetString()!;
-        Assert.StartsWith("fab-", id, StringComparison.Ordinal);
-        Assert.Equal(HttpStatusCode.OK, (await anonymous.GetAsync($"/api/v1/fabrics/{id}", ct)).StatusCode);
+        // The owner puts a shop fabric on the website: it appears with the shop's name, price and type.
+        var shopId = await factory.AddShopFabricAsync("صوف كحلي", 120m, 30m, "صوف");
+        var list = await (await admin.GetAsync("/api/v1/admin/fabrics?search=" + Uri.EscapeDataString("صوف كحلي"), ct)).JsonAsync();
+        var id = list.GetProperty("items")[0].GetProperty("id").GetString()!;
+        Assert.Equal($"sys-{shopId}", id);
+        var item = await (await anonymous.GetAsync($"/api/v1/fabrics/{id}?t={Guid.NewGuid():N}", ct)).JsonAsync();
+        Assert.Equal("صوف كحلي", item.GetProperty("nameAr").GetString());
+        Assert.Equal(120m, item.GetProperty("pricePerMeter").GetDecimal());
+        Assert.Equal("صوف", item.GetProperty("categoryLabel").GetProperty("ar").GetString());
 
-        var updated = await (await admin.PutAsJsonAsync($"/api/v1/admin/fabrics/{id}", TestHelpers.NewFabricWithSpecs("Renamed", 75m), ct)).JsonAsync();
+        var updated = await (await admin.PutAsJsonAsync($"/api/v1/admin/fabrics/{id}/display", TestHelpers.DisplayWithSpecs("Renamed"), ct)).JsonAsync();
         Assert.Equal(150m, updated.GetProperty("widthCm").GetDecimal());
-        Assert.Equal("Autumn / Winter", updated.GetProperty("seasonLabel").GetProperty("en").GetString());
-        Assert.Equal("Renamed", updated.GetProperty("nameEn").GetString());
-        Assert.Equal(75m, updated.GetProperty("pricePerMeter").GetDecimal());
+        Assert.Equal(120m, updated.GetProperty("system").GetProperty("pricePerMeter").GetDecimal());
+        Assert.Equal(30m, updated.GetProperty("system").GetProperty("availableMeters").GetDecimal());
+        var shown = await (await anonymous.GetAsync($"/api/v1/fabrics/{id}?t={Guid.NewGuid():N}", ct)).JsonAsync();
+        Assert.Equal("Renamed", shown.GetProperty("nameEn").GetString());
+        Assert.Equal("Autumn / Winter", shown.GetProperty("seasonLabel").GetProperty("en").GetString());
 
-        await admin.PatchAsJsonAsync($"/api/v1/admin/fabrics/{id}/visibility", new { hidden = true }, ct);
-        Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync($"/api/v1/fabrics/{id}", ct)).StatusCode);
-        var adminList = await (await admin.GetAsync("/api/v1/admin/fabrics?pageSize=100", ct)).JsonAsync();
-        Assert.Contains(adminList.GetProperty("items").EnumerateArray(), f => f.GetProperty("id").GetString() == id && f.GetProperty("hidden").GetBoolean());
-
+        // A fabric on the website cannot be deleted from the website; once hidden in the shop it can.
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.DeleteAsync($"/api/v1/admin/fabrics/{id}", ct)).StatusCode);
+        await factory.SetShopFabricAsync(shopId, show: false);
+        Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync($"/api/v1/fabrics/{id}?t={Guid.NewGuid():N}", ct)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/v1/admin/fabrics/{id}", ct)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/api/v1/admin/fabrics/{id}", ct)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Linking_lists_shop_fabrics_and_refuses_a_second_link()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var admin = await factory.CreateAdminClientAsync();
+        var shopId = await factory.AddShopFabricAsync("كتان للربط", 80m, 10m, show: false);
+
+        var shop = await (await admin.GetAsync("/api/v1/admin/system-fabrics?search=" + Uri.EscapeDataString("للربط"), ct)).JsonAsync();
+        Assert.Equal(shopId, shop[0].GetProperty("id").GetInt32());
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, shop[0].GetProperty("linkedFabricId").ValueKind);
+
+        (await admin.PutAsJsonAsync("/api/v1/admin/fabrics/fab-003/link", new { systemFabricId = shopId }, ct)).EnsureSuccessStatusCode();
+        var second = await admin.PutAsJsonAsync("/api/v1/admin/fabrics/fab-004/link", new { systemFabricId = shopId }, ct);
+        Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
+        Assert.Equal("already_linked", (await second.JsonAsync()).GetProperty("code").GetString());
+        shop = await (await admin.GetAsync("/api/v1/admin/system-fabrics?search=" + Uri.EscapeDataString("للربط"), ct)).JsonAsync();
+        Assert.Equal("fab-003", shop[0].GetProperty("linkedFabricId").GetString());
     }
 
     [Fact]
     public async Task Fabric_validation_errors_are_reported_per_field()
     {
         var admin = await factory.CreateAdminClientAsync();
-        var response = await admin.PostAsJsonAsync("/api/v1/admin/fabrics",
-            new { pattern = "zigzag", category = "suit", pricePerMeter = -1, photos = new[] { new { src = "https://evil/x.jpg", alt = "" } } },
+        var response = await admin.PutAsJsonAsync("/api/v1/admin/fabrics/fab-002/display",
+            new { pattern = "zigzag", widthCm = 5, photos = new[] { new { src = "https://evil/x.jpg", alt = "" } } },
             TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var errors = (await response.JsonAsync()).GetProperty("errors");
         Assert.True(errors.TryGetProperty("pattern", out _));
-        Assert.True(errors.TryGetProperty("pricePerMeter", out _));
+        Assert.True(errors.TryGetProperty("widthCm", out _));
+        Assert.True(errors.TryGetProperty("name", out _));
         Assert.True(errors.TryGetProperty("photos[0].src", out _));
     }
 
@@ -199,8 +224,9 @@ public class AuthAndAdminApiTests(ApiFactory factory) : IClassFixture<ApiFactory
     {
         var ct = TestContext.Current.CancellationToken;
         var anonymous = factory.CreateClient();
+        var id = await factory.ListedFabricAsync("Orders list fabric");
         foreach (var name in new[] { "First", "Second" })
-            (await anonymous.PostAsJsonAsync("/api/v1/orders", new { items = new[] { new { fabricId = "fab-001", meters = 1m } }, name, phone = "01112345678", governorate = "cairo", area = "Maadi", address = "x", paymentMethod = "cod" }, ct)).EnsureSuccessStatusCode();
+            (await anonymous.PostAsJsonAsync("/api/v1/orders", new { items = new[] { new { fabricId = id, meters = 1m } }, name, phone = "01112345678", governorate = "cairo", area = "Maadi", address = "x", paymentMethod = "cod" }, ct)).EnsureSuccessStatusCode();
 
         var admin = await factory.CreateAdminClientAsync();
         var body = await (await admin.GetAsync("/api/v1/admin/orders", ct)).JsonAsync();

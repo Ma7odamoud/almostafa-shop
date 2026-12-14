@@ -3,16 +3,13 @@ using AlMostafa.Domain.Common;
 namespace AlMostafa.Domain.Catalog;
 
 /// <summary>
-/// A fabric sold by the metre. Aggregate root of the Catalog module.
+/// How a fabric is presented on the website. Aggregate root of the Catalog module.
 /// </summary>
 /// <remarks>
-/// Business rules preserved from the original application:
-/// <list type="bullet">
-///   <item><c>PricePerMeter == 0</c> means "price upon inquiry".</item>
-///   <item><c>StockMeters == 0</c> means "made to order" — it does NOT block ordering.</item>
-///   <item>The first photo is the card/draped image, the second the mannequin/hover image.</item>
-///   <item>Hidden fabrics are invisible to customers and cannot be ordered.</item>
-/// </list>
+/// The shop system owns the fabric itself: its price, the meters free to sell, its type (shown as the category)
+/// and whether it is on the website at all. The website reads those live through <see cref="SystemFabric"/> and
+/// owns only what customers see around them: photos, display names, description, colour, material, pattern and
+/// specifications. The first photo is the card/draped image, the second the mannequin/hover image.
 /// </remarks>
 public sealed class Fabric
 {
@@ -20,8 +17,6 @@ public sealed class Fabric
     public const int MaxNameLength = 200;
     public const int MaxDescriptionLength = 4000;
     public const int MaxPhotos = 12;
-    public const decimal MaxPrice = 1_000_000m;
-    public const decimal MaxStock = 1_000_000m;
 
     private List<FabricPhoto> _photos = [];
 
@@ -34,7 +29,6 @@ public sealed class Fabric
         Color = null!;
         Material = null!;
         Pattern = null!;
-        Category = null!;
         Specifications = FabricSpecifications.None;
         SearchText = string.Empty;
     }
@@ -48,29 +42,29 @@ public sealed class Fabric
     public string Id { get; private set; }
     public LocalizedText Name { get; private set; }
     public LocalizedText Description { get; private set; }
-    public decimal PricePerMeter { get; private set; }
-    public decimal StockMeters { get; private set; }
     public FabricAttribute Color { get; private set; }
     public FabricAttribute Material { get; private set; }
     public FabricAttribute Pattern { get; private set; }
-    public FabricAttribute Category { get; private set; }
     public FabricSpecifications Specifications { get; private set; }
     public IReadOnlyList<FabricPhoto> Photos => _photos;
-    public bool Hidden { get; private set; }
+
+    /// <summary>The shop system's fabric this one presents (null: not linked yet, so not on the website).</summary>
+    public int? SystemFabricId { get; private set; }
+
+    /// <summary>The linked system fabric (price, availability, category, listing), read-only.</summary>
+    public SystemFabric? System { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
 
     /// <summary>Normalised bilingual text used for search (indexed with a trigram index). Derived; never edited directly.</summary>
     public string SearchText { get; private set; }
 
-    public bool HasPrice => PricePerMeter > 0;
-
-    public static Fabric Create(string id, FabricDetails details, DateTimeOffset now)
+    public static Fabric Create(string id, FabricDetails details, DateTimeOffset now, int? systemFabricId = null)
     {
         if (string.IsNullOrWhiteSpace(id) || id.Length > MaxIdLength)
             throw new DomainException("invalid_id", $"Fabric id is required and must be at most {MaxIdLength} characters.");
 
-        var fabric = new Fabric(id.Trim(), now);
+        var fabric = new Fabric(id.Trim(), now) { SystemFabricId = systemFabricId };
         fabric.Update(details, now);
         return fabric;
     }
@@ -86,15 +80,11 @@ public sealed class Fabric
 
         Name = details.Name.EnsureMaxLength(MaxNameLength, "name");
         Description = details.Description.EnsureMaxLength(MaxDescriptionLength, "description");
-        PricePerMeter = decimal.Round(Guard.NonNegative(details.PricePerMeter, MaxPrice, "price_per_meter"), 2);
-        StockMeters = decimal.Round(Guard.NonNegative(details.StockMeters, MaxStock, "stock_meters"), 2);
         Color = details.Color;
         Material = details.Material;
         Pattern = FabricTaxonomy.Pattern(details.PatternCode);
-        Category = FabricTaxonomy.Category(details.CategoryCode);
         Specifications = details.Specifications ?? FabricSpecifications.None;
         _photos = [.. details.Photos];
-        Hidden = details.Hidden;
         UpdatedAt = now;
         RefreshSearchText();
     }
@@ -103,26 +93,25 @@ public sealed class Fabric
     public void RefreshSearchText() => SearchText = Catalog.SearchText.Build(
         Name.Ar, Name.En, Description.Ar, Description.En,
         Color.Label.Ar, Color.Label.En, Material.Label.Ar, Material.Label.En,
-        Pattern.Label.Ar, Pattern.Label.En, Category.Label.Ar, Category.Label.En,
+        Pattern.Label.Ar, Pattern.Label.En,
         Specifications.Composition.Ar, Specifications.Composition.En);
 
-    public void SetVisibility(bool hidden, DateTimeOffset now)
+    /// <summary>Links this presentation to a fabric of the shop system (or unlinks it with null).</summary>
+    public void LinkTo(int? systemFabricId, DateTimeOffset now)
     {
-        Hidden = hidden;
+        if (systemFabricId is <= 0)
+            throw new DomainException("invalid_system_fabric", "Unknown shop fabric.");
+        SystemFabricId = systemFabricId;
         UpdatedAt = now;
     }
 }
 
-/// <summary>All editable data of a fabric. Pattern and category are referenced by code only.</summary>
+/// <summary>All data the website edits. The pattern is referenced by code only.</summary>
 public sealed record FabricDetails(
     LocalizedText Name,
     LocalizedText Description,
-    decimal PricePerMeter,
-    decimal StockMeters,
     FabricAttribute Color,
     FabricAttribute Material,
     string PatternCode,
-    string CategoryCode,
     IReadOnlyList<FabricPhoto> Photos,
-    bool Hidden,
     FabricSpecifications? Specifications = null);

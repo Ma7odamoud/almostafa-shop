@@ -66,7 +66,7 @@ internal static class ApiServiceCollectionExtensions
         {
             o.SizeLimit = 64 * 1024 * 1024;
             o.AddPolicy(CatalogOutputCache.Policy, p => p
-                .Expire(TimeSpan.FromMinutes(10)) // safety net; real freshness comes from tag eviction on every change
+                .Expire(TimeSpan.FromSeconds(5)) // price and stock change in the shop system, which cannot evict this cache
                 .SetVaryByQuery("*")
                 .Tag(CatalogOutputCache.Tag));
         });

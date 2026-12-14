@@ -4,6 +4,38 @@
 > API, website and Caddy with automatic HTTPS, plus `backup.sh` / `restore.sh`). Step-by-step instructions:
 > [LAUNCH.md](LAUNCH.md). The rest of this page explains the moving parts for custom setups.
 
+## Free plans used during the trial: MonsterASP.NET (API + database) and Vercel (website)
+
+The website and the shop system share **one** SQL Server database: the shop system owns the `dbo` schema, the
+website owns the `web` schema (its migrations history is `web.__EFMigrationsHistory`) and reads shop fabrics only
+through the view `dbo.v_website_fabrics` (created by the shop system's migration 10, so **update the shop system
+first**). The website never writes to `dbo`.
+
+**API on MonsterASP.NET** (IIS, Windows). Deployed by the manual workflow
+[`.github/workflows/deploy-backend.yml`](../.github/workflows/deploy-backend.yml) (self-contained `win-x86` publish,
+Web Deploy; uploaded photos in `data/` on the server are never deleted). Repository secrets:
+`MONSTERASP_WEBSITE_NAME`, `MONSTERASP_SERVER`, `MONSTERASP_USERNAME`, `MONSTERASP_PASSWORD` (panel → site → Deploy →
+WebDeploy). Settings are environment variables in the panel (Scripting → Environment variables, `__` for nesting,
+then Restart application):
+
+| Variable | Value |
+|---|---|
+| `ConnectionStrings__Database` | The same cloud database the shop system uses (`...;TrustServerCertificate=True`) |
+| `Admin__Email`, `Admin__Password` | Website admin login (password ≥ 8 characters) |
+| `Database__MigrateOnStartup` | `true` (creates/updates the `web` schema on start) |
+| `Notifications__PublicSiteUrl` | The public website address (used in message links) |
+| `Notifications__Smtp__Host` / `__Port` / `__User` / `__Password` / `__From` | `smtp.gmail.com` / `587` / Gmail address / Gmail **app password** / Gmail address |
+
+HTTPS for the `*.runasp.net` address on the free plan is switched on by a support ticket after the first upload. The
+free site sleeps when idle; the first request after a pause is slow.
+
+**Website on Vercel** (Hobby). Import the repository with **Root Directory `frontend`** and set
+`API_INTERNAL_URL` to the API address (e.g. `https://siteXXXX.runasp.net`) for Production and Preview. The browser
+only talks to Vercel; Next.js forwards `/api/*` and `/uploads/*` to the API.
+
+Known limit of this setup: the API sees Vercel's servers, not the customer, as the client IP, so the per-IP rate
+limits are shared by all visitors. Acceptable for the trial; revisit with the paid plan at go-live.
+
 ## Topology
 
 ```

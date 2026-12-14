@@ -36,6 +36,20 @@ public sealed class OrderService(
             throw new DomainException("fabric_unavailable",
                 $"These fabrics are no longer available: {string.Join(", ", unavailable)}. Please update your cart.");
 
+        // The 10-metre rule hides exact stock, so a request beyond what is free to sell is refused here with the
+        // real limit. (Reserving the meters with the order is phase 4.)
+        foreach (var group in items.GroupBy(i => i.FabricId.Trim()))
+        {
+            var fabric = catalogue[group.Key];
+            var meters = group.Sum(i => i.Meters);
+            if (fabric.AvailableMeters <= 0)
+                throw new DomainException("fabric_sold_out",
+                    $"{Display(fabric)} is sold out. Please remove it from your cart.");
+            if (meters > fabric.AvailableMeters)
+                throw new DomainException("not_enough_stock",
+                    $"Only {fabric.AvailableMeters:0.##} m of {Display(fabric)} are available. Please reduce the meters in your cart.");
+        }
+
         var lines = items.Select(i =>
         {
             var fabric = catalogue[i.FabricId.Trim()];
@@ -61,6 +75,8 @@ public sealed class OrderService(
         logger.LogInformation("Order {OrderId} placed with {ItemCount} items, total {Total}", order.Id, order.Items.Count, order.Total);
         return new OrderPlacement(Confirmation(order), Replayed: false);
     }
+
+    private static string Display(FabricPriceSnapshot f) => f.Name.En.Length > 0 ? f.Name.En : f.Name.Ar;
 
     private static OrderConfirmationDto Confirmation(Order o) => new(o.Id, o.Total, o.CreatedAt);
 

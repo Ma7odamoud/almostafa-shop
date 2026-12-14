@@ -23,42 +23,44 @@ internal static class TestHelpers
     public static async Task<JsonElement> JsonAsync(this HttpResponseMessage response) =>
         await response.Content.ReadFromJsonAsync<JsonElement>();
 
-    public static object NewFabric(string nameEn = "Integration Silk", decimal price = 50m, bool hidden = false) => new
+    /// <summary>What the website admin edits (display only).</summary>
+    public static object Display(string nameEn = "Integration Silk", string nameAr = "حرير", string color = "ivory", string material = "silk", string pattern = "plain") => new
     {
-        nameAr = "حرير",
+        nameAr,
         nameEn,
         descriptionAr = "",
         descriptionEn = "Smooth",
-        pricePerMeter = price,
-        stockMeters = 0,
-        color = "ivory",
-        colorLabel = new { ar = "عاجي", en = "Ivory" },
-        material = "silk",
-        materialLabel = new { ar = "حرير", en = "Silk" },
-        pattern = "plain",
-        category = "suit",
+        color,
+        colorLabel = new { ar = "لون", en = color },
+        material,
+        materialLabel = new { ar = "خامة", en = material },
+        pattern,
         photos = new[] { new { src = "/uploads/x.jpg", alt = "x" } },
-        hidden,
     };
 
-    public static object NewFabricWithSpecs(string nameEn, decimal price) => new
+    public static object DisplayWithSpecs(string nameEn) => new
     {
         nameAr = "حرير",
         nameEn,
-        pricePerMeter = price,
-        stockMeters = 0,
         color = "ivory",
         colorLabel = new { ar = "عاجي", en = "Ivory" },
         material = "silk",
         materialLabel = new { ar = "حرير", en = "Silk" },
         pattern = "plain",
-        category = "suit",
         photos = Array.Empty<object>(),
-        hidden = false,
         compositionEn = "100% Silk",
         widthCm = 150,
         weightGsm = 240,
         season = "autumn-winter",
         careEn = "Dry clean only",
     };
+
+    /// <summary>A shop fabric on the website, presented with <see cref="Display"/>; returns its website id.</summary>
+    public static async Task<string> PresentedFabricAsync(this ApiFactory factory, HttpClient admin, string nameEn, decimal? price = 50m, decimal meters = 20m,
+        string? type = null, string color = "ivory", string material = "silk", string nameAr = "حرير")
+    {
+        var id = await factory.ListedFabricAsync(nameEn, price, meters, type);
+        (await admin.PutAsJsonAsync($"/api/v1/admin/fabrics/{id}/display", Display(nameEn, nameAr, color, material), TestContext.Current.CancellationToken)).EnsureSuccessStatusCode();
+        return id;
+    }
 }

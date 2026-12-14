@@ -3,7 +3,7 @@ using AlMostafa.Domain.Common;
 namespace AlMostafa.Domain.Catalog;
 
 /// <summary>
-/// Canonical patterns and garment categories. Their labels are owned by the backend,
+/// Canonical patterns and seasons (categories are the shop system's fabric types). Their labels are owned by the backend,
 /// so clients only ever send the code.
 /// </summary>
 public static class FabricTaxonomy
@@ -16,14 +16,6 @@ public static class FabricTaxonomy
         new("other", new LocalizedText("أنماط أخرى", "Other Patterns")),
     ];
 
-    public static IReadOnlyList<FabricAttribute> Categories { get; } =
-    [
-        new("suit", new LocalizedText("بدلة", "Suit")),
-        new("jacket", new LocalizedText("جاكيت", "Jacket")),
-        new("trousers", new LocalizedText("بنطلون", "Trousers")),
-        new("coat", new LocalizedText("معطف", "Coat")),
-    ];
-
     public static IReadOnlyList<FabricAttribute> Seasons { get; } =
     [
         new("all-season", new LocalizedText("طوال العام", "All Seasons")),
@@ -34,8 +26,6 @@ public static class FabricTaxonomy
     public static FabricAttribute Season(string? code) => Find(Seasons, code, "season");
 
     public static FabricAttribute Pattern(string? code) => Find(Patterns, code, "pattern");
-
-    public static FabricAttribute Category(string? code) => Find(Categories, code, "category");
 
     private static FabricAttribute Find(IReadOnlyList<FabricAttribute> list, string? code, string kind)
     {

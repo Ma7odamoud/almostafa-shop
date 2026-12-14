@@ -8,9 +8,10 @@ namespace AlMostafa.Application.Catalog;
 /// </summary>
 public interface ICatalogPricing
 {
-    /// <summary>Returns the current price snapshot of each requested fabric that exists and is visible to customers.</summary>
+    /// <summary>Returns the current price and availability of each requested fabric that is on the website.</summary>
     Task<IReadOnlyDictionary<string, FabricPriceSnapshot>> GetOrderableFabricsAsync(
         IReadOnlyCollection<string> fabricIds, CancellationToken cancellationToken);
 }
 
-public sealed record FabricPriceSnapshot(string FabricId, LocalizedText Name, decimal PricePerMeter);
+/// <summary>Price in EGP per metre (0 = upon inquiry) and metres free to sell, from the shop system.</summary>
+public sealed record FabricPriceSnapshot(string FabricId, LocalizedText Name, decimal PricePerMeter, decimal AvailableMeters);

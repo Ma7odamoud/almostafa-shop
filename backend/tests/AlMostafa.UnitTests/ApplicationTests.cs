@@ -53,12 +53,12 @@ public class ApplicationTests
     }
 
     [Fact]
-    public void UpsertFabricRequestValidator_accepts_the_admin_form_payload()
+    public void UpdateFabricDisplayRequestValidator_accepts_the_admin_form_payload()
     {
-        var request = new UpsertFabricRequest("صوف", "Wool", "", "", 0, 0, "", new LocalizedTextDto("", ""), "", null,
-            "plain", "suit", [new FabricPhotoDto("/uploads/a.jpg", "a.jpg")], false);
+        var request = new UpdateFabricDisplayRequest("صوف", "Wool", "", "", "", new LocalizedTextDto("", ""), "", null,
+            "plain", [new FabricPhotoDto("/uploads/a.jpg", "a.jpg")]);
 
-        Assert.True(new UpsertFabricRequestValidator().Validate(request).IsValid);
+        Assert.True(new UpdateFabricDisplayRequestValidator().Validate(request).IsValid);
     }
 
     [Fact]
