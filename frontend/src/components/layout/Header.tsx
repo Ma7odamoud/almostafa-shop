@@ -237,7 +237,7 @@ export default function Header() {
           top: var(--nav-top);
           inset-inline: 0;
           z-index: 1000;
-          padding-inline: clamp(12px, 2vw, 24px);
+          padding-inline: calc(var(--gutter) - 12px);
           transition: transform var(--d-state) var(--ease-in-out);
           pointer-events: none;
         }
@@ -245,13 +245,13 @@ export default function Header() {
         .site-nav__pill {
           pointer-events: auto;
           position: relative;
-          max-width: calc(var(--maxw) + 2 * var(--gutter));
+          max-width: calc(var(--maxw) + 24px);
           margin-inline: auto;
           height: var(--nav-h);
           display: grid;
           grid-template-columns: 1fr auto 1fr;
           align-items: center;
-          padding-inline: 6px;
+          padding-inline: 12px;
           border-radius: var(--r-pill);
           color: var(--text-strong);
           isolation: isolate;
@@ -282,10 +282,11 @@ export default function Header() {
         .site-nav.is-transparent .site-nav__pill { color: var(--paper); }
         .site-nav.is-transparent .site-nav__pill::before { opacity: 0; }
         .site-nav.is-transparent .site-nav__pill::after { opacity: 1; }
+        .site-nav.is-transparent :focus-visible { outline-color: var(--paper); }
         .site-nav__start, .site-nav__end { display: flex; align-items: center; gap: 2px; min-width: 0; }
         .site-nav__end { justify-content: flex-end; }
         .site-nav__logo { display: flex; align-items: center; justify-content: center; height: calc(var(--nav-h) - 8px); padding-inline: 8px; }
-        .site-nav__links { display: none; }
+        .site-nav__links { display: none; margin-inline-start: -12px; }
         .site-nav__link {
           display: inline-flex;
           align-items: center;
@@ -293,6 +294,7 @@ export default function Header() {
           padding-inline: 12px;
           font-size: 15px;
           font-weight: var(--w-medium);
+          white-space: nowrap;
           color: inherit;
           text-decoration: underline;
           text-decoration-color: transparent;
@@ -378,6 +380,7 @@ export default function Header() {
             color: var(--text-soft);
             font-family: inherit;
             font-size: 14px;
+            white-space: nowrap;
             cursor: pointer;
             transition: background-color var(--d-hover) var(--ease-in-out);
           }

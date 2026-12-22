@@ -49,7 +49,7 @@ export const HOME_COPY = {
   categories: {
     title: { ar: ["تصفح أقمشتنا", "حسب *القطعة*"], en: ["Browse our fabrics", "by *garment*"] } as L<string[]>,
     explore: { ar: "استكشف أقمشة", en: "Explore" } as L<string>,
-    shop: { ar: "تسوق", en: "Shop" } as L<string>,
+    shop: { ar: "استعرض الأقمشة", en: "Explore Fabrics" } as L<string>,
     items: [
       { key: "suit", ar: "البدل", en: "Suiting" },
       { key: "jacket", ar: "الجاكيتات", en: "Jacketing" },
@@ -59,7 +59,7 @@ export const HOME_COPY = {
   },
   featured: {
     label: { ar: "قماش مميز", en: "Featured fabric" } as L<string>,
-    cta: { ar: "شوف القماش", en: "View fabric" } as L<string>,
+    cta: { ar: "اطلب هذا القماش", en: "Select This Fabric" } as L<string>,
     fallbackTitle: { ar: ["التفصيل", "*الخاص*"], en: ["Bespoke", "*tailoring*"] } as L<string[]>,
     fallbackText: {
       ar: "خياطة احترافية تناسب قياساتك تماماً، ونرافقك في كل خطوة من الاختيار حتى التسليم.",
@@ -80,8 +80,8 @@ export const HOME_COPY = {
       ar: "مواعيد خاصة ومتابعة شخصية: *تفصيل* على مقاسك من اختيار القماش حتى *التسليم*",
       en: "Private fittings and personal follow-up: *tailoring* to your measurements, from fabric to final *fitting*",
     } as L<string>,
-    cta: { ar: "احجز موعدك الآن", en: "Book an appointment" } as L<string>,
-    secondary: { ar: "اعرف أكتر عن التفصيل", en: "More about bespoke" } as L<string>,
+    cta: { ar: "احجز جلسة قياسك الآن", en: "Book Your Private Fitting" } as L<string>,
+    secondary: { ar: "شوف خطوات التفصيل", en: "See How Bespoke Works" } as L<string>,
   },
 };
 

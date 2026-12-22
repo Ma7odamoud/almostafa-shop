@@ -117,12 +117,13 @@ export default function FilterSidebar({ filters, onChange, options, mobileOpen, 
             position: sticky;
             top: calc(var(--nav-h) + var(--nav-top) + 24px);
             max-height: calc(100vh - var(--nav-h) - var(--nav-top) - 48px);
+            max-height: calc(100svh - var(--nav-h) - var(--nav-top) - 48px);
             overflow-y: auto;
             overscroll-behavior: contain;
           }
         }
         .filters__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-        .filters__clear { min-height: 44px; display: inline-flex; align-items: center; font-size: 14px; color: var(--text-soft); background: none; border: 0; cursor: pointer; }
+        .filters__clear { min-height: 44px; display: inline-flex; align-items: center; font-size: 14px; white-space: nowrap; color: var(--text-soft); background: none; border: 0; cursor: pointer; }
         .filters__drawer-foot { display: flex; gap: 8px; width: 100%; }
         .filter-group .ds-acc__btn { font-size: 15px; }
         .filter-group__count { color: var(--text-soft); font-weight: var(--w-regular); margin-inline-start: 6px; }
@@ -140,6 +141,7 @@ export default function FilterSidebar({ filters, onChange, options, mobileOpen, 
           background: var(--surface);
           color: var(--text);
           font-size: 14px;
+          white-space: nowrap;
           cursor: pointer;
           user-select: none;
           transition: background-color var(--d-state) var(--ease-in-out), color var(--d-state) var(--ease-in-out), border-color var(--d-state) var(--ease-in-out);

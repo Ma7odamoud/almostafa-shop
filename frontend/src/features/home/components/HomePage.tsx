@@ -235,6 +235,7 @@ export default function HomePage({ initialFabrics, fabricCount, heroSrc, showroo
         .hero {
           position: relative;
           min-height: 560px;
+          height: 84vh;
           height: 84svh;
           max-height: 920px;
           display: flex;
@@ -250,6 +251,7 @@ export default function HomePage({ initialFabrics, fabricCount, heroSrc, showroo
            then keeps a very slow drift. Transform and opacity only; off with reduced motion. */
         .motion-ok .hero__img { opacity: 0; transform: scale(1.14); transform-origin: 50% 60%; }
         .motion-ok .hero__img.is-loaded {
+          will-change: transform, opacity;
           animation:
             hero-in 1600ms var(--ease-out) both,
             hero-drift 22s ease-in-out 1600ms infinite alternate;
@@ -267,15 +269,33 @@ export default function HomePage({ initialFabrics, fabricCount, heroSrc, showroo
         @media (prefers-reduced-motion: reduce) {
           .motion-ok .hero__img,
           .motion-ok .hero__img.is-loaded,
-          .motion-ok .hero__scrim { animation: none; opacity: 1; transform: none; }
+          .motion-ok .hero__scrim { animation: none; opacity: 1; transform: none; will-change: auto; }
         }
         .hero__scrim {
           position: absolute;
           inset: 0;
           background:
-            linear-gradient(to top, var(--scrim-strong) 0%, transparent 62%),
-            linear-gradient(var(--hero-dir, 90deg), var(--scrim-mid) 0%, transparent 70%),
-            linear-gradient(to bottom, var(--scrim-mid) 0%, transparent 22%);
+            linear-gradient(
+              to top,
+              color-mix(in srgb, var(--ink) 82%, transparent) 0%,
+              color-mix(in srgb, var(--ink) 64%, transparent) 16%,
+              color-mix(in srgb, var(--ink) 38%, transparent) 34%,
+              color-mix(in srgb, var(--ink) 14%, transparent) 52%,
+              transparent 68%
+            ),
+            linear-gradient(
+              var(--hero-dir, 90deg),
+              color-mix(in srgb, var(--ink) 52%, transparent) 0%,
+              color-mix(in srgb, var(--ink) 34%, transparent) 24%,
+              color-mix(in srgb, var(--ink) 14%, transparent) 50%,
+              transparent 74%
+            ),
+            linear-gradient(
+              to bottom,
+              color-mix(in srgb, var(--ink) 50%, transparent) 0%,
+              color-mix(in srgb, var(--ink) 22%, transparent) 12%,
+              transparent 26%
+            );
         }
         [dir="rtl"] .hero__scrim { --hero-dir: 270deg; }
         .hero__inner {
@@ -294,7 +314,7 @@ export default function HomePage({ initialFabrics, fabricCount, heroSrc, showroo
           min-width: 150px;
         }
         @media (min-width: 768px) {
-          .hero { height: 88vh; }
+          .hero { height: 88vh; height: 88svh; }
           .hero__inner { flex-direction: row; align-items: flex-end; justify-content: space-between; }
           .hero__copy { max-width: 45%; gap: 24px; }
           .hero__stat { padding: 20px 24px; }
@@ -346,7 +366,18 @@ export default function HomePage({ initialFabrics, fabricCount, heroSrc, showroo
         }
         .cat-card { display: block; color: var(--paper); }
         .cat-card:hover { color: var(--paper); }
-        .cat-card__scrim { position: absolute; inset: 0; background: linear-gradient(to top, var(--scrim-strong) 0%, transparent 55%); }
+        .cat-card__scrim {
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(
+            to top,
+            color-mix(in srgb, var(--ink) 86%, transparent) 0%,
+            color-mix(in srgb, var(--ink) 68%, transparent) 22%,
+            color-mix(in srgb, var(--ink) 38%, transparent) 42%,
+            color-mix(in srgb, var(--ink) 14%, transparent) 58%,
+            transparent 72%
+          );
+        }
         .cat-card__content {
           position: absolute;
           inset-inline: 0;
@@ -366,6 +397,7 @@ export default function HomePage({ initialFabrics, fabricCount, heroSrc, showroo
         .featured { display: grid; gap: 24px; align-items: center; }
         .featured__media { aspect-ratio: 4 / 5; }
         .featured__copy { display: flex; flex-direction: column; gap: 16px; }
+        .featured__copy > .ds-badge { margin-inline-start: -10px; }
         @media (min-width: 900px) {
           .featured { grid-template-columns: 1fr 1fr; gap: clamp(40px, 6vw, 96px); }
           .featured__media { aspect-ratio: 1 / 1; }
@@ -373,9 +405,10 @@ export default function HomePage({ initialFabrics, fabricCount, heroSrc, showroo
         }
 
         /* ── Message ── */
-        .message { text-align: center; }
+        .message { text-align: center; overflow-x: clip; }
         .message__stack {
           position: relative;
+          isolation: isolate;
           height: clamp(220px, 40vw, 340px);
           max-width: 560px;
           margin: 0 auto 40px;
@@ -528,8 +561,8 @@ function Reviews() {
           border-radius: var(--r-card);
           min-height: 260px;
         }
-        .review__quote { font-size: 48px; line-height: 0.8; height: 28px; color: var(--ornament-color); font-family: var(--font-en); }
-        .review__text { margin-top: 12px; color: var(--text-strong); flex: 1; }
+        .review__quote { font-size: 48px; line-height: 0.8; height: 28px; color: var(--ornament-color); font-family: var(--font-en); margin-inline-start: -0.06em; }
+        .review__text { margin-top: 12px; color: var(--text-strong); flex: 1; hanging-punctuation: first; }
         .review__by { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--hairline); display: flex; flex-direction: column; gap: 4px; }
         .review__name { font-size: 18px; }
         .review__meta { color: var(--text-soft); }

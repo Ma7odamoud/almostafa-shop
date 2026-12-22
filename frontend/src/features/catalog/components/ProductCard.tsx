@@ -77,8 +77,8 @@ export default function ProductCard({
           <span
             className="ds-badge ds-badge--frost product-card__stock"
             style={{
-              color: soldOut ? "#fff" : "#c76a00",
-              background: soldOut ? "#b03a3a" : undefined,
+              color: soldOut ? "var(--paper)" : "var(--color-warning)",
+              background: soldOut ? "var(--color-error-solid)" : undefined,
             }}
           >
             {stockLabel(fabric, locale)}
@@ -140,7 +140,7 @@ export default function ProductCard({
               }
             >
               <PlusIcon size={14} />
-              {t(locale, "cart")}
+              {t(locale, "addShort")}
             </button>
           )}
         </div>

@@ -224,7 +224,7 @@ function ContactContent() {
 
 export default function ContactPage() {
   return (
-    <Suspense fallback={<div className="ds-page" style={{ minHeight: "60vh" }} />}>
+    <Suspense fallback={<div className="ds-page" style={{ minHeight: "60svh" }} />}>
       <ContactContent />
     </Suspense>
   );

@@ -177,7 +177,7 @@ export default function FabricForm({ fabric, onCancel, onSaved }: Props) {
               </p>
             </>
           ) : (
-            <p style={{ color: "#ffa040", fontSize: "0.85rem" }}>
+            <p style={{ color: "var(--color-warning)", fontSize: "0.85rem" }}>
               Not linked to a shop fabric yet, so customers cannot see it. Pick the matching shop fabric below.
             </p>
           )}
@@ -197,7 +197,7 @@ export default function FabricForm({ fabric, onCancel, onSaved }: Props) {
               {candidates.length === 0 && <p style={{ color: "var(--fg-muted)", fontSize: "0.8rem", padding: "0.5rem" }}>No shop fabrics found.</p>}
             </div>
             {system && (
-              <button type="button" disabled={linking} onClick={() => link(null)} style={{ ...outlineBtn, marginTop: "0.5rem", color: "#e55", borderColor: "#e55" }}>
+              <button type="button" disabled={linking} onClick={() => link(null)} style={{ ...outlineBtn, marginTop: "0.5rem", color: "var(--color-error)", borderColor: "var(--color-error)" }}>
                 Unlink
               </button>
             )}
@@ -281,7 +281,7 @@ export default function FabricForm({ fabric, onCancel, onSaved }: Props) {
                   onClick={() => removePhoto(i)}
                   style={{
                     position: "absolute", top: -6, right: -6,
-                    background: "#e55", border: "none", color: "#fff",
+                    background: "var(--color-error-solid)", border: "none", color: "var(--paper)",
                     borderRadius: "50%", width: 20, height: 20,
                     cursor: "pointer", fontSize: "0.7rem",
                     display: "flex", alignItems: "center", justifyContent: "center",
@@ -301,7 +301,7 @@ export default function FabricForm({ fabric, onCancel, onSaved }: Props) {
           </div>
         </Section>
 
-        {error && <p style={{ color: "#e55" }}>{error}</p>}
+        {error && <p style={{ color: "var(--color-error)" }}>{error}</p>}
 
         <div style={{ display: "flex", gap: "1rem", justifyContent: "flex-end" }}>
           <button type="button" onClick={onCancel} style={outlineBtn}>{t(locale, "adminCancel")}</button>
@@ -376,14 +376,15 @@ const inputStyle: React.CSSProperties = {
 };
 
 const goldBtn: React.CSSProperties = {
-  background: "linear-gradient(135deg, var(--gold-mid), var(--gold-light))",
-  color: "var(--navy-deep)",
+  background: "var(--action-bg)",
+  color: "var(--action-fg)",
   border: "none",
   borderRadius: "var(--radius-sm)",
   padding: "0.7rem 1.5rem",
   cursor: "pointer",
   fontWeight: 700,
   fontSize: "0.9rem",
+  whiteSpace: "nowrap",
 };
 
 const goldBtnSmall: React.CSSProperties = { ...goldBtn, padding: "0.4rem 0.9rem", fontSize: "0.8rem" };
@@ -393,7 +394,8 @@ const outlineBtn: React.CSSProperties = {
   border: "1px solid var(--border)",
   color: "var(--fg-muted)",
   borderRadius: "var(--radius-sm)",
-  padding: "0.6rem 1.2rem",
+  padding: "0.5rem 1rem",
   cursor: "pointer",
-  fontSize: "0.88rem",
+  fontSize: "0.85rem",
+  whiteSpace: "nowrap",
 };

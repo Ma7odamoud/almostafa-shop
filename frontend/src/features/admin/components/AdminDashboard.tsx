@@ -124,11 +124,12 @@ export default function AdminDashboard({ email }: { email: string }) {
             style={{
               background: "none",
               border: "none",
-              color: tab === t_ ? "var(--gold-light)" : "var(--fg-muted)",
+              color: tab === t_ ? "var(--fg)" : "var(--fg-muted)",
               cursor: "pointer",
               fontSize: "0.9rem",
+              whiteSpace: "nowrap",
               padding: "0.4rem 0.8rem",
-              borderBottom: tab === t_ ? "2px solid var(--gold-light)" : "2px solid transparent",
+              borderBottom: tab === t_ ? "2px solid var(--fg)" : "2px solid transparent",
               transition: "color 0.25s",
             }}
           >
@@ -138,7 +139,7 @@ export default function AdminDashboard({ email }: { email: string }) {
       </div>
 
       {error && (
-        <p role="alert" style={{ color: "#e55", fontSize: "0.85rem", marginBottom: "1rem" }}>{error}</p>
+        <p role="alert" style={{ color: "var(--color-error)", fontSize: "0.85rem", marginBottom: "1rem" }}>{error}</p>
       )}
 
       {/* Fabrics tab */}
@@ -165,20 +166,20 @@ export default function AdminDashboard({ email }: { email: string }) {
                     <tr key={f.id} style={{ borderBottom: "1px solid var(--border)", opacity: f.listed ? 1 : 0.55 }}>
                       <td style={td}>
                         {f.nameEn || f.nameAr}
-                        {f.photos.length === 0 && <span style={{ color: "#ffa040", fontSize: "0.72rem", display: "block" }}>No photos yet</span>}
+                        {f.photos.length === 0 && <span style={{ color: "var(--color-warning)", fontSize: "0.72rem", display: "block" }}>No photos yet</span>}
                       </td>
-                      <td style={td}>{f.system ? `${f.system.name} (${f.system.sku})` : <span style={{ color: "#ffa040" }}>Not linked</span>}</td>
-                      <td style={{ ...td, color: f.system && f.system.pricePerMeter > 0 ? "var(--fg-body)" : "#ffa040" }}>
+                      <td style={td}>{f.system ? `${f.system.name} (${f.system.sku})` : <span style={{ color: "var(--color-warning)" }}>Not linked</span>}</td>
+                      <td style={{ ...td, color: f.system && f.system.pricePerMeter > 0 ? "var(--fg-body)" : "var(--color-warning)" }}>
                         {f.system && f.system.pricePerMeter > 0 ? f.system.pricePerMeter : "Upon inquiry"}
                       </td>
-                      <td style={{ ...td, color: f.system && f.system.availableMeters > 0 ? "var(--fg-body)" : "#e55" }}>
+                      <td style={{ ...td, color: f.system && f.system.availableMeters > 0 ? "var(--fg-body)" : "var(--color-error)" }}>
                         {f.system ? (f.system.availableMeters > 0 ? `${f.system.availableMeters}m` : "Sold out") : "—"}
                       </td>
                       <td style={td}>{f.listed ? "👁 Yes" : "🙈 No"}</td>
                       <td style={td}>{f.waitingForStock > 0 ? f.waitingForStock : "—"}</td>
                       <td style={{ ...td, display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
                         <button onClick={() => setEditingFabric(f)} style={smallBtn}>{t(locale, "adminEdit")}</button>
-                        <button onClick={() => deleteFabric(f.id)} style={{ ...smallBtn, color: "#e55", borderColor: "#e55" }}>
+                        <button onClick={() => deleteFabric(f.id)} style={{ ...smallBtn, color: "var(--color-error)", borderColor: "var(--color-error)" }}>
                           {t(locale, "adminDelete")}
                         </button>
                       </td>
@@ -240,7 +241,7 @@ export default function AdminDashboard({ email }: { email: string }) {
                                 <p style={{ color: "var(--fg-muted)", marginTop: "0.25rem" }}>{[o.area, o.governorateLabel?.en].filter(Boolean).join(", ")}</p>
                                 {o.email && <p style={{ marginTop: "0.5rem", direction: "ltr" }}>{o.email}</p>}
                                 <p style={{ ...detailLabel, marginTop: "0.75rem" }}>Status</p>
-                                <p style={{ color: "#ffa040" }}>{o.status}</p>
+                                <p style={{ color: "var(--color-warning)" }}>{o.status}</p>
                               </div>
                               <div>
                                 <p style={detailLabel}>Fabrics</p>
@@ -312,6 +313,7 @@ const outlineBtn: React.CSSProperties = {
   padding: "0.5rem 1rem",
   cursor: "pointer",
   fontSize: "0.85rem",
+  whiteSpace: "nowrap",
 };
 
 const smallBtn: React.CSSProperties = {
@@ -322,4 +324,5 @@ const smallBtn: React.CSSProperties = {
   padding: "0.25rem 0.6rem",
   cursor: "pointer",
   fontSize: "0.75rem",
+  whiteSpace: "nowrap",
 };

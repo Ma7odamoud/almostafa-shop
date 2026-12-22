@@ -28,58 +28,32 @@ export default function NotifyMeForm({ fabricId, locale }: { fabricId: string; l
   }
 
   if (done) {
-    return <p role="status" style={{ ...box, color: "#6fca6f" }}>{done}</p>;
+    return <p role="status" className="ds-card" style={{ color: "var(--color-success)" }}>{done}</p>;
   }
 
   return (
-    <form onSubmit={submit} style={{ ...box, display: "flex", flexDirection: "column", gap: "0.65rem" }}>
-      <h2 style={{ color: "var(--fg)", fontSize: "0.98rem", fontWeight: 600 }}>{t(locale, "notifyTitle")}</h2>
-      <p style={{ color: "var(--fg-muted)", fontSize: "0.85rem" }}>{t(locale, "notifyIntro")}</p>
-      <label style={label}>
-        {t(locale, "notifyPhone")}
-        <input type="tel" required inputMode="tel" autoComplete="tel" dir="ltr" placeholder="01012345678"
-          value={phone} onChange={(e) => setPhone(e.target.value)} style={input} />
-      </label>
-      <label style={label}>
-        {t(locale, "notifyEmail")}
-        <input type="email" required autoComplete="email" dir="ltr"
-          value={email} onChange={(e) => setEmail(e.target.value)} style={input} />
-      </label>
-      <label style={{ display: "flex", gap: "0.5rem", alignItems: "flex-start", color: "var(--fg-body)", fontSize: "0.85rem", cursor: "pointer" }}>
+    <form onSubmit={submit} className="ds-card" style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+      <h2 className="ds-card-title">{t(locale, "notifyTitle")}</h2>
+      <p className="ds-body" style={{ color: "var(--text-soft)", fontSize: "14px" }}>{t(locale, "notifyIntro")}</p>
+      <div className="ds-field">
+        <label htmlFor={`notify-phone-${fabricId}`}>{t(locale, "notifyPhone")}</label>
+        <input id={`notify-phone-${fabricId}`} type="tel" required inputMode="tel" autoComplete="tel" dir="ltr" placeholder="01012345678"
+          value={phone} onChange={(e) => setPhone(e.target.value)} />
+      </div>
+      <div className="ds-field">
+        <label htmlFor={`notify-email-${fabricId}`}>{t(locale, "notifyEmail")}</label>
+        <input id={`notify-email-${fabricId}`} type="email" required autoComplete="email" dir="ltr"
+          value={email} onChange={(e) => setEmail(e.target.value)} />
+      </div>
+      <label style={{ display: "flex", gap: "10px", alignItems: "flex-start", color: "var(--text)", fontSize: "14px", cursor: "pointer" }}>
         <input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)}
-          style={{ accentColor: "var(--gold-light)", marginTop: 3 }} />
-        {t(locale, "notifyConsent")}
+          style={{ accentColor: "var(--action-bg)", width: 18, height: 18, marginTop: 2, flexShrink: 0 }} />
+        <span>{t(locale, "notifyConsent")}</span>
       </label>
-      {error && <p role="alert" style={{ color: "#e55", fontSize: "0.85rem" }}>{error}</p>}
-      <button type="submit" disabled={sending} style={button}>
+      {error && <p role="alert" className="ds-field-error">{error}</p>}
+      <button type="submit" disabled={sending} className="ds-btn ds-btn--action" style={{ width: "100%", minHeight: 48 }}>
         {sending ? t(locale, "loading") : t(locale, "notifySubmit")}
       </button>
     </form>
   );
 }
-
-const box: React.CSSProperties = {
-  background: "var(--bg-card)",
-  border: "1px solid var(--border-subtle)",
-  borderRadius: "var(--radius-sm)",
-  padding: "1rem",
-};
-const label: React.CSSProperties = { display: "flex", flexDirection: "column", gap: "0.3rem", color: "var(--fg-muted)", fontSize: "0.8rem" };
-const input: React.CSSProperties = {
-  background: "var(--bg)",
-  border: "1px solid var(--border)",
-  color: "var(--fg-body)",
-  borderRadius: "var(--radius-sm)",
-  padding: "0.6rem 0.75rem",
-  fontSize: "0.95rem",
-};
-const button: React.CSSProperties = {
-  minHeight: 48,
-  background: "var(--btn-bg)",
-  color: "var(--btn-fg)",
-  border: "none",
-  borderRadius: "var(--radius-sm)",
-  fontSize: "0.95rem",
-  fontWeight: 600,
-  cursor: "pointer",
-};

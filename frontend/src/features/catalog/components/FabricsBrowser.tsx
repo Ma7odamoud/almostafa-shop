@@ -277,7 +277,8 @@ export default function FabricsBrowser({ initialResult, initialFacets }: Props) 
           color: var(--text-strong);
           font-size: 15px;
         }
-        .browse-search input:focus { outline: none; border-color: var(--border); }
+        .browse-search input:focus { border-color: var(--border); }
+        .browse-search input:focus:not(:focus-visible) { outline: none; }
         .browse-search input:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
         .browse-search input::-webkit-search-cancel-button { display: none; }
         .browse-search__clear { position: absolute; inset-inline-end: 2px; color: var(--text-soft); }
@@ -285,7 +286,7 @@ export default function FabricsBrowser({ initialResult, initialFacets }: Props) 
         .browse-bar { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
         .browse-cats { overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); }
         .browse-cats::-webkit-scrollbar { display: none; }
-        .browse-cats .ds-tabs { flex-wrap: nowrap; }
+        .browse-cats .ds-tabs { flex-wrap: nowrap; margin-inline-start: -4px; }
         .browse-cats .ds-tab { white-space: nowrap; }
         .browse-bar__end { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
         .browse-count { color: var(--text-soft); }

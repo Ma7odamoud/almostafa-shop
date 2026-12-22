@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import FabricDetail from "@/features/catalog/components/FabricDetail";
 import { catalogService } from "@/features/catalog/services/catalog";
 import { ApiError } from "@/lib/api/errors";
+import { buildPageMetadata, DEFAULT_DESCRIPTION } from "@/lib/metadata";
 
 // generateMetadata and the page both need the fabric: cache() makes it one API call per request.
 const getFabric = cache(async (id: string) => {
@@ -19,13 +20,20 @@ const getFabric = cache(async (id: string) => {
 type Params = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const fabric = await getFabric((await params).id);
+  const { id } = await params;
+  const fabric = await getFabric(id);
   const photo = fabric.photos[0]?.src;
-  return {
-    title: `${fabric.nameEn || fabric.nameAr} | ${fabric.nameAr || fabric.nameEn} — Al-Mostafa`,
-    description: fabric.descriptionEn || fabric.descriptionAr || undefined,
-    openGraph: photo ? { images: [photo] } : undefined,
-  };
+  const title = fabric.nameEn && fabric.nameAr && fabric.nameEn !== fabric.nameAr
+    ? `${fabric.nameAr} | ${fabric.nameEn}`
+    : fabric.nameAr || fabric.nameEn;
+  const description = fabric.descriptionAr || fabric.descriptionEn || DEFAULT_DESCRIPTION;
+
+  return buildPageMetadata({
+    title,
+    description,
+    path: `/fabrics/${id}`,
+    image: photo || undefined,
+  });
 }
 
 export default async function Page({ params }: Params) {
