@@ -42,11 +42,12 @@ function UnsubscribeContent() {
       {(state === "ask" || state === "busy" || state === "error") && (
         <>
           <p style={{ color: "var(--fg-body)", marginBottom: "1.5rem" }}>{t(locale, "unsubscribeConfirm")}</p>
-          {error && <p role="alert" style={{ color: "#e55", marginBottom: "1rem" }}>{error}</p>}
+          {error && <p role="alert" style={{ color: "var(--color-error)", marginBottom: "1rem" }}>{error}</p>}
           <button
+            type="button"
             onClick={confirm}
             disabled={state === "busy"}
-            style={{ background: "var(--btn-bg)", color: "var(--btn-fg)", border: "none", borderRadius: "var(--radius-sm)", padding: "0.8rem 1.6rem", fontWeight: 600, cursor: "pointer" }}
+            className="ds-btn ds-btn--action"
           >
             {state === "busy" ? t(locale, "loading") : t(locale, "unsubscribeButton")}
           </button>

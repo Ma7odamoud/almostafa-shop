@@ -63,7 +63,7 @@ export default function SizeGuideModal({ open, onClose }: Props) {
               {cat.sizes.map((row) => (
                 <tr key={row.size}>
                   <td>{row.size}</td>
-                  <td style={row.meters === 0 ? { color: "#ffa040" } : undefined}>
+                  <td style={row.meters === 0 ? { color: "var(--color-warning)" } : undefined}>
                     {row.meters === 0
                       ? (isAr ? "⚠️ لم يُحدَّد بعد" : "⚠️ Not set yet")
                       : `${row.meters} ${t(locale, "meters")}`}

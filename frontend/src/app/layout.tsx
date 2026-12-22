@@ -4,14 +4,39 @@ import "@/styles/design-system.css";
 import { Providers } from "./providers";
 import StyledJsxRegistry from "./registry";
 import { getPreferences } from "@/lib/preferences/server";
+import { siteUrl } from "@/lib/constants/site";
+import { DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE, DEFAULT_TITLE, SITE_NAME } from "@/lib/metadata";
 
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 
 export const metadata: Metadata = {
-  title: "Al-Mostafa | المصطفى — Fabrics & Bespoke Tailoring",
-  description: "Fine fabrics and bespoke tailoring — المصطفى للأقمشة والخياطة",
+  metadataBase: new URL(siteUrl()),
+  title: DEFAULT_TITLE,
+  description: DEFAULT_DESCRIPTION,
   icons: { icon: "/favicon.ico" },
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    url: "/",
+    siteName: SITE_NAME,
+    type: "website",
+    images: [
+      {
+        url: DEFAULT_OG_IMAGE,
+        width: 1200,
+        height: 630,
+        alt: SITE_NAME,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE],
+  },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -38,7 +63,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <StyledJsxRegistry>
         <Providers locale={prefs.locale} theme={prefs.theme} fromCookie={prefs.fromCookie}>
           <Header />
-          <main style={{ minHeight: "70vh" }}>
+          <main style={{ minHeight: "70svh" }}>
             {children}
           </main>
           <Footer />

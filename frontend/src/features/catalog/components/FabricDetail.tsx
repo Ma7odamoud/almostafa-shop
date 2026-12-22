@@ -196,7 +196,7 @@ export default function FabricDetail({ fabric, similar }: { fabric: Fabric; simi
               <span
                 className="ds-badge ds-badge--frost fabric__stock"
                 style={{
-                  color: soldOut ? "#e55" : fabric.remainingMeters != null ? "#c76a00" : undefined,
+                  color: soldOut ? "var(--color-error)" : fabric.remainingMeters != null ? "var(--color-warning)" : undefined,
                   fontWeight: soldOut ? 600 : undefined,
                 }}
               >
@@ -406,7 +406,7 @@ export default function FabricDetail({ fabric, similar }: { fabric: Fabric; simi
         .fabric__specs dd { margin: 4px 0 0; color: var(--text-strong); font-size: 15px; font-weight: var(--w-medium); }
         .fabric__qty { display: flex; flex-direction: column; gap: 20px; }
         .fabric__qty-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-        .fabric__guide-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; background: none; border: 0; color: var(--text-strong); font-size: 14px; cursor: pointer; }
+        .fabric__guide-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; background: none; border: 0; color: var(--text-strong); font-size: 14px; white-space: nowrap; cursor: pointer; }
         .fabric__pills { flex-wrap: wrap; align-self: flex-start; max-width: 100%; }
         .fabric__pills .ds-tab { animation: ds-rise var(--d-state) var(--ease-out) both; --rise: 6px; }
         .fabric__stepper-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
@@ -417,10 +417,12 @@ export default function FabricDetail({ fabric, similar }: { fabric: Fabric; simi
         .fabric__ctas { display: flex; flex-direction: column; gap: 8px; }
         .fabric__add, .fabric__inquiry { width: 100%; min-height: 52px; text-align: center; }
         .fabric__add.is-added { background: color-mix(in srgb, var(--color-success) 18%, transparent); color: var(--color-success); border-color: var(--color-success); }
+        @keyframes ds-zoom-rise { from { transform: translate3d(0, 14px, 0) scale(0.98); } to { transform: none; } }
         .fabric__lightbox {
           position: fixed;
           inset: 0;
           z-index: 2500;
+          isolation: isolate;
           background: var(--scrim-strong);
           -webkit-backdrop-filter: blur(8px);
           backdrop-filter: blur(8px);
@@ -431,8 +433,9 @@ export default function FabricDetail({ fabric, similar }: { fabric: Fabric; simi
           cursor: zoom-out;
           animation: ds-fade-in var(--d-state) var(--ease-out) both;
         }
-        .fabric__lightbox img { max-width: 92vw; max-height: 88vh; object-fit: contain; border-radius: var(--r-card); cursor: default; animation: ds-rise var(--d-reveal) var(--ease-out) both; }
+        .fabric__lightbox img { max-width: 92vw; max-height: 88vh; max-height: 88svh; object-fit: contain; border-radius: var(--r-card); cursor: default; animation: ds-zoom-rise var(--d-reveal) var(--ease-out) both; }
         .fabric__lightbox-close { position: absolute; top: 20px; inset-inline-end: 20px; color: var(--paper); }
+        .fabric__lightbox :focus-visible { outline-color: var(--paper); }
         @media (prefers-reduced-motion: reduce) {
           .fabric__main-img, .fabric__lightbox, .fabric__lightbox img, .fabric__pills .ds-tab { animation: none; }
           .fabric__main-img, .fabric__thumb { transition: none; }

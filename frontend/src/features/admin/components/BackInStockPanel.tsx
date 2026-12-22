@@ -46,13 +46,13 @@ export default function BackInStockPanel({ onError }: { onError: (err: unknown) 
           <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
             <label style={option}>
               <input type="radio" name="channel" checked={settings.channel === "email"} disabled={saving}
-                onChange={() => choose("email")} style={{ accentColor: "var(--gold-light)" }} />
+                onChange={() => choose("email")} style={{ accentColor: "var(--action-bg)" }} />
               Email{!settings.emailConfigured && <span style={warn}> (email sending is not set up yet)</span>}
             </label>
             <label style={option}>
               <input type="radio" name="channel" checked={settings.channel === "whatsapp"}
                 disabled={saving || !settings.whatsAppConfigured}
-                onChange={() => choose("whatsapp")} style={{ accentColor: "var(--gold-light)" }} />
+                onChange={() => choose("whatsapp")} style={{ accentColor: "var(--action-bg)" }} />
               WhatsApp{!settings.whatsAppConfigured && <span style={warn}> (needs a WhatsApp Business account first)</span>}
             </label>
           </div>
@@ -68,7 +68,7 @@ export default function BackInStockPanel({ onError }: { onError: (err: unknown) 
         <div key={f.fabricId} style={card}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap", marginBottom: "0.75rem" }}>
             <strong style={{ color: "var(--fg)" }}>{f.nameEn || f.nameAr}</strong>
-            <span style={{ color: f.availableMeters > 0 ? "var(--fg-body)" : "#e55", fontSize: "0.85rem" }}>
+            <span style={{ color: f.availableMeters > 0 ? "var(--fg-body)" : "var(--color-error)", fontSize: "0.85rem" }}>
               {f.availableMeters > 0 ? `${f.availableMeters} m available` : "Still sold out"}{!f.listed && " · not on the website"}
             </span>
           </div>
@@ -79,7 +79,7 @@ export default function BackInStockPanel({ onError }: { onError: (err: unknown) 
               </span>
               <span style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
                 <span style={{ color: "var(--fg-muted)", fontSize: "0.75rem" }}>{new Date(c.createdAt).toLocaleDateString()}</span>
-                <a href={c.whatsAppLink} target="_blank" rel="noopener noreferrer" style={{ color: "var(--gold-light)" }}>WhatsApp</a>
+                <a href={c.whatsAppLink} target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent)" }}>WhatsApp</a>
               </span>
             </div>
           ))}
@@ -103,4 +103,4 @@ const heading: React.CSSProperties = {
   marginBottom: "0.75rem",
 };
 const option: React.CSSProperties = { display: "flex", alignItems: "center", gap: "0.4rem", color: "var(--fg-body)", fontSize: "0.9rem", cursor: "pointer" };
-const warn: React.CSSProperties = { color: "#ffa040", fontSize: "0.78rem" };
+const warn: React.CSSProperties = { color: "var(--color-warning)", fontSize: "0.78rem" };

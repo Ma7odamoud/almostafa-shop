@@ -97,6 +97,7 @@
 
   /* Status colors (preserved) */
   --color-error:   #e55353;
+  --color-error-solid: #b03a3a;
   --color-warning: #ffa040;
   --color-success: #6fca6f;
 
@@ -204,6 +205,11 @@
   --input-bg:    #FAFBFD;
   --input-border:#B8C0CC;
   --input-fg:    #080C14;
+
+  /* Contrast-safe status colors on light surfaces */
+  --color-error:   #b03a3a;
+  --color-warning: #a85800;
+  --color-success: #2a7a3e;
 }
 
 /* ---- Base ---- */
@@ -216,7 +222,7 @@
 html {
   font-size: 16px;
   scroll-behavior: smooth;
-  overflow-x: hidden;
+  overflow-x: clip;
   background-color: var(--bg);
 }
 
@@ -225,9 +231,9 @@ body {
   color: var(--fg-body);
   font-family: var(--font-ar);
   line-height: var(--lh-body);
-  transition: background-color var(--transition-base), color var(--transition-base);
   min-height: 100vh;
-  overflow-x: hidden;
+  min-height: 100svh;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -287,6 +293,12 @@ h1, h2, h3, h4, h5, h6 {
   letter-spacing: normal;
 }
 
+/* ---- Code & Monospace (slashed zeros) ---- */
+code, pre, kbd, samp {
+  font-variant-numeric: slashed-zero;
+  font-feature-settings: "zero" 1;
+}
+
 /* In English, apply uppercase per Concrete specs */
 html[lang="en"] .uppercase-en {
   text-transform: uppercase;
@@ -295,26 +307,33 @@ html[lang="en"] .uppercase-en {
 /* ---- Utility: decorative divider ---- */
 .divider-gold {
   height: 1px;
-  background: linear-gradient(to right, transparent, var(--border), transparent);
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    color-mix(in srgb, var(--border) 28%, transparent) 18%,
+    var(--border) 50%,
+    color-mix(in srgb, var(--border) 28%, transparent) 82%,
+    transparent 100%
+  );
   margin: 2rem 0;
 }
 
 /* ---- Utility: fade-in animation ---- */
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(12px); }
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
   to { opacity: 1; transform: none; }
 }
 .fade-in {
   animation: fadeIn 0.6s ease both;
 }
 
-/* ---- Utility: gentle scale on hover ---- */
+/* ---- Utility: gentle lift on hover (GPU-composited transform only) ---- */
 .hover-lift {
-  transition: transform 0.35s ease, box-shadow 0.35s ease;
+  box-shadow: 0 8px 24px -8px color-mix(in srgb, #080C14 22%, transparent);
+  transition: transform 0.35s ease;
 }
 .hover-lift:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+  transform: translate3d(0, -3px, 0);
 }
 
 /* ---- Scrollbar ---- */
@@ -336,23 +355,25 @@ html[lang="en"] .uppercase-en {
   outline-offset: 3px;
 }
 
-/* ---- Demo banner ---- */
+/* ---- Demo banner (aligned to Midnight Navy neutral scale) ---- */
 .demo-banner {
-  background: #3B3A22;
-  color: #D6D0BC;
+  background: var(--bg-card);
+  color: var(--fg-muted);
   border-bottom: 1px solid var(--border-subtle);
   font-size: 0.8rem;
   text-align: center;
   padding: 0.4rem 1rem;
   font-family: monospace;
+  font-variant-numeric: slashed-zero;
+  font-feature-settings: "zero" 1;
   letter-spacing: 0.03em;
   position: relative;
   z-index: 1001;
 }
 
 [data-theme="light"] .demo-banner {
-  background: #4A492E;
-  color: #EFEEEC;
+  background: #080C14;
+  color: #F4F5F7;
 }
 
 /* ---- Admin badge ---- */
@@ -364,6 +385,8 @@ html[lang="en"] .uppercase-en {
   padding: 2px 8px;
   border-radius: 3px;
   font-family: monospace;
+  font-variant-numeric: slashed-zero;
+  font-feature-settings: "zero" 1;
   font-weight: bold;
   text-transform: uppercase;
   letter-spacing: 0.08em;

@@ -33,7 +33,7 @@ export default function AdminLoginPage() {
 
   return (
     <div style={{
-      minHeight: "100vh",
+      minHeight: "100svh",
       display: "flex",
       flexDirection: "column",
       alignItems: "center",
@@ -63,11 +63,11 @@ export default function AdminLoginPage() {
 
         {/* Setup reminder */}
         <div style={{
-          background: "rgba(180,80,0,0.12)",
-          border: "1px solid rgba(180,80,0,0.3)",
+          background: "color-mix(in srgb, var(--color-warning) 12%, transparent)",
+          border: "1px solid color-mix(in srgb, var(--color-warning) 35%, transparent)",
           borderRadius: "var(--radius-sm)",
           padding: "0.75rem 1rem",
-          color: "#ffa040",
+          color: "var(--color-warning)",
           fontSize: "0.78rem",
           marginBottom: "1.5rem",
           lineHeight: 1.6,
@@ -101,22 +101,16 @@ export default function AdminLoginPage() {
             />
           </div>
           {error && (
-            <p style={{ color: "#e55", fontSize: "0.82rem", textAlign: "center" }}>{error}</p>
+            <p style={{ color: "var(--color-error)", fontSize: "0.82rem", textAlign: "center" }}>{error}</p>
           )}
           <button
             type="submit"
             disabled={loading}
+            className="ds-btn ds-btn--action"
             style={{
-              background: "linear-gradient(135deg, var(--gold-mid), var(--gold-light))",
-              color: "var(--navy-deep)",
-              border: "none",
-              borderRadius: "var(--radius-sm)",
-              padding: "0.85rem",
-              fontWeight: 700,
-              fontSize: "0.95rem",
+              width: "100%",
               cursor: loading ? "not-allowed" : "pointer",
               opacity: loading ? 0.6 : 1,
-              letterSpacing: "0.06em",
             }}
           >
             {loading ? t(locale, "loading") : t(locale, "adminLoginBtn")}

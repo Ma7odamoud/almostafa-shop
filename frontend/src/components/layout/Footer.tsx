@@ -115,6 +115,7 @@ export default function Footer() {
           padding-top: clamp(48px, 7vw, 96px);
           padding-bottom: calc(24px + env(safe-area-inset-bottom));
         }
+        .site-footer :focus-visible { outline-color: var(--footer-fg); }
         .site-footer__grid {
           display: grid;
           gap: 48px;
