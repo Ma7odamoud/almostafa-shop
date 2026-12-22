@@ -14,7 +14,6 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: DEFAULT_TITLE,
   description: DEFAULT_DESCRIPTION,
-  icons: { icon: "/favicon.ico" },
   alternates: { canonical: "/" },
   openGraph: {
     title: DEFAULT_TITLE,
