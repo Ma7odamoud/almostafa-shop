@@ -15,10 +15,10 @@ import { SectionTitle } from "@/components/ui/Accent";
 import NotifyMeForm from "@/features/catalog/components/NotifyMeForm";
 import { isSoldOut, stockLabel } from "@/features/catalog/stock";
 import { handleImageError, responsiveImage, thumbnailSrc } from "@/lib/images";
+import MetersStepper from "@/components/ui/MetersStepper";
 import {
   CheckIcon,
   MagnifyingGlassIcon,
-  MinusIcon,
   PlusIcon,
   RulerIcon,
   XIcon,
@@ -253,27 +253,12 @@ export default function FabricDetail({ fabric, similar }: { fabric: Fabric; simi
               <div className="ds-field">
                 <span className="ds-field-label" id="meters-label">{t(locale, "metersQty")}</span>
                 <div className="fabric__stepper-row">
-                  <div className="fabric__stepper" role="group" aria-labelledby="meters-label">
-                    <button
-                      type="button"
-                      className="ds-icon-btn"
-                      onClick={() => setMeters((m) => Math.max(0.5, +(m - 0.5).toFixed(1)))}
-                      aria-label={isAr ? "تقليل الكمية" : "Decrease quantity"}
-                    >
-                      <MinusIcon size={15} />
-                    </button>
-                    <span aria-live="polite">
-                      {meters} {isAr ? "م" : "m"}
-                    </span>
-                    <button
-                      type="button"
-                      className="ds-icon-btn"
-                      onClick={() => setMeters((m) => +(m + 0.5).toFixed(1))}
-                      aria-label={isAr ? "زيادة الكمية" : "Increase quantity"}
-                    >
-                      <PlusIcon size={15} />
-                    </button>
-                  </div>
+                  <MetersStepper
+                    value={meters}
+                    onChange={setMeters}
+                    locale={locale}
+                    ariaLabelledBy="meters-label"
+                  />
                   <span className="ds-field-hint">{t(locale, "minCut")}</span>
                 </div>
               </div>

@@ -665,6 +665,49 @@ html[lang="en"] .accent-word {
 .ds-field-hint { font-size: 13px; color: var(--text-soft); }
 .ds-field-error { font-size: 13px; color: var(--color-error); }
 
+/* Editable quantity stepper */
+.ds-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  transition: border-color var(--d-hover) var(--ease-in-out);
+}
+.ds-stepper:focus-within { border-color: var(--border); }
+.ds-stepper__value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 72px;
+  padding-inline: 4px;
+}
+.ds-stepper--compact .ds-stepper__value { min-width: 60px; }
+.ds-field .ds-stepper__input,
+.ds-stepper__input {
+  width: 4.2ch;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: var(--r-small);
+  background: transparent;
+  color: var(--text-strong);
+  font-family: inherit;
+  font-weight: var(--w-medium);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  appearance: textfield;
+}
+.ds-stepper--compact .ds-stepper__input { width: 3.8ch; min-width: 34px; }
+.ds-stepper__unit {
+  font-size: 14px;
+  font-weight: var(--w-medium);
+  color: var(--text-soft);
+  user-select: none;
+}
+
 /* Choice (radio) cards */
 .ds-choice {
   display: flex;
