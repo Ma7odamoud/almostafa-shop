@@ -64,7 +64,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateItemMeters = (id: string, meters: number) => {
-    const safeMeters = Math.max(0.5, +meters.toFixed(1));
+    const safeMeters = Math.max(0.5, +meters.toFixed(2));
     setItems((prev) => prev.map((i) => (i.fabricId === id ? { ...i, meters: safeMeters } : i)));
   };
 

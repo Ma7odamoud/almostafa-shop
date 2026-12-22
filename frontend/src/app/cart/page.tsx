@@ -6,7 +6,8 @@ import { useLang } from "@/lib/preferences/preferences";
 import { useCart } from "@/features/cart/cart-context";
 import { t } from "@/lib/i18n";
 import { formatPrice } from "@/lib/format";
-import { MinusIcon, PlusIcon, XIcon } from "@/components/ui/Icons";
+import { XIcon } from "@/components/ui/Icons";
+import MetersStepper from "@/components/ui/MetersStepper";
 import PageHeader from "@/components/ui/PageHeader";
 
 export default function CartPage() {
@@ -50,27 +51,12 @@ export default function CartPage() {
                       </button>
                     </div>
                     <div className="cart-row__bottom">
-                      <div className="cart-stepper">
-                        <button
-                          type="button"
-                          className="ds-icon-btn"
-                          onClick={() => updateItemMeters(item.fabricId, Math.max(0.5, item.meters - 0.5))}
-                          aria-label={isAr ? "تقليل الأمتار" : "Decrease meters"}
-                        >
-                          <MinusIcon size={14} />
-                        </button>
-                        <span>
-                          {item.meters} {isAr ? "م" : "m"}
-                        </span>
-                        <button
-                          type="button"
-                          className="ds-icon-btn"
-                          onClick={() => updateItemMeters(item.fabricId, item.meters + 0.5)}
-                          aria-label={isAr ? "زيادة الأمتار" : "Increase meters"}
-                        >
-                          <PlusIcon size={14} />
-                        </button>
-                      </div>
+                      <MetersStepper
+                        value={item.meters}
+                        onChange={(m) => updateItemMeters(item.fabricId, m)}
+                        locale={locale}
+                        compact
+                      />
                       <div style={{ textAlign: "end" }}>
                         <p className="ds-price" style={{ fontSize: 17 }}>
                           {hasPrice ? formatPrice(item.meters * item.pricePerMeter, locale) : t(locale, "demoPrice")}

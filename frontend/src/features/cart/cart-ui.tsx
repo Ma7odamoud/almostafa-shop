@@ -9,7 +9,8 @@ import { useLang } from "@/lib/preferences/preferences";
 import { t } from "@/lib/i18n";
 import { formatPrice } from "@/lib/format";
 import Drawer from "@/components/ui/Drawer";
-import { MinusIcon, PlusIcon, XIcon } from "@/components/ui/Icons";
+import MetersStepper from "@/components/ui/MetersStepper";
+import { XIcon } from "@/components/ui/Icons";
 import { renderAccent } from "@/components/ui/Accent";
 
 interface CartUICtx {
@@ -152,29 +153,12 @@ function CartDrawer({ open, onClose, returnFocusTo }: { open: boolean; onClose: 
                   </button>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8, gap: 12 }}>
-                  <div
-                    style={{ display: "inline-flex", alignItems: "center", border: "1px solid var(--hairline)", borderRadius: "var(--r-pill)" }}
-                  >
-                    <button
-                      type="button"
-                      className="ds-icon-btn"
-                      onClick={() => updateItemMeters(item.fabricId, Math.max(0.5, item.meters - 0.5))}
-                      aria-label={isAr ? "تقليل الأمتار" : "Decrease meters"}
-                    >
-                      <MinusIcon size={14} />
-                    </button>
-                    <span style={{ minWidth: 56, textAlign: "center", fontSize: 14, fontWeight: 500, color: "var(--text-strong)" }}>
-                      {item.meters} {isAr ? "م" : "m"}
-                    </span>
-                    <button
-                      type="button"
-                      className="ds-icon-btn"
-                      onClick={() => updateItemMeters(item.fabricId, item.meters + 0.5)}
-                      aria-label={isAr ? "زيادة الأمتار" : "Increase meters"}
-                    >
-                      <PlusIcon size={14} />
-                    </button>
-                  </div>
+                  <MetersStepper
+                    value={item.meters}
+                    onChange={(m) => updateItemMeters(item.fabricId, m)}
+                    locale={locale}
+                    compact
+                  />
                   <span className="ds-price">
                     {priced ? formatPrice(item.pricePerMeter * item.meters, locale) : t(locale, "demoPrice")}
                   </span>
