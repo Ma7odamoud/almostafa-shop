@@ -247,29 +247,22 @@ export default function HomePage({ initialFabrics, fabricCount, heroSrc, showroo
           color: var(--paper);
         }
         .hero__img { object-fit: cover; object-position: 50% 55%; }
-        /* Hero photo entrance: once the photo has loaded it fades in and settles from a slight zoom,
-           then keeps a very slow drift. Transform and opacity only; off with reduced motion. */
-        .motion-ok .hero__img { opacity: 0; transform: scale(1.14); transform-origin: 50% 60%; }
+        /* Hero photo entrance: once the photo has loaded it fades in and settles from a slight zoom.
+           Transform and opacity only; off with reduced motion. */
+        .motion-ok .hero__img { opacity: 0; transform: scale(1.08); transform-origin: 50% 60%; }
         .motion-ok .hero__img.is-loaded {
-          will-change: transform, opacity;
-          animation:
-            hero-in 1600ms var(--ease-out) both,
-            hero-drift 22s ease-in-out 1600ms infinite alternate;
+          animation: hero-in 1200ms var(--ease-out) both;
         }
         @keyframes hero-in {
-          from { opacity: 0; transform: scale(1.14); }
+          from { opacity: 0; transform: scale(1.08); }
           to { opacity: 1; transform: scale(1); }
-        }
-        @keyframes hero-drift {
-          from { opacity: 1; transform: scale(1); }
-          to { opacity: 1; transform: scale(1.05) translate3d(-1%, -1%, 0); }
         }
         .motion-ok .hero__scrim { animation: hero-scrim 900ms var(--ease-out) both; }
         @keyframes hero-scrim { from { opacity: 0; } to { opacity: 1; } }
         @media (prefers-reduced-motion: reduce) {
           .motion-ok .hero__img,
           .motion-ok .hero__img.is-loaded,
-          .motion-ok .hero__scrim { animation: none; opacity: 1; transform: none; will-change: auto; }
+          .motion-ok .hero__scrim { animation: none; opacity: 1; transform: none; }
         }
         .hero__scrim {
           position: absolute;
@@ -371,11 +364,11 @@ export default function HomePage({ initialFabrics, fabricCount, heroSrc, showroo
           inset: 0;
           background: linear-gradient(
             to top,
-            color-mix(in srgb, var(--ink) 86%, transparent) 0%,
-            color-mix(in srgb, var(--ink) 68%, transparent) 22%,
-            color-mix(in srgb, var(--ink) 38%, transparent) 42%,
-            color-mix(in srgb, var(--ink) 14%, transparent) 58%,
-            transparent 72%
+            color-mix(in srgb, var(--ink) 90%, transparent) 0%,
+            color-mix(in srgb, var(--ink) 74%, transparent) 24%,
+            color-mix(in srgb, var(--ink) 44%, transparent) 46%,
+            color-mix(in srgb, var(--ink) 18%, transparent) 64%,
+            transparent 78%
           );
         }
         .cat-card__content {
@@ -389,7 +382,7 @@ export default function HomePage({ initialFabrics, fabricCount, heroSrc, showroo
           padding: 20px 16px 24px;
           text-align: center;
         }
-        .cat-card__explore { font-size: 15px; color: color-mix(in srgb, var(--paper) 86%, transparent); }
+        .cat-card__explore { font-size: 15px; color: color-mix(in srgb, var(--paper) 88%, transparent); }
         .cat-card__name { font-size: clamp(22px, 18px + 0.8vw, 28px); line-height: 1.15; margin-bottom: 12px; }
         .cat-card__btn { min-height: 36px !important; padding: 0 16px; font-size: 13px; }
 
@@ -397,7 +390,6 @@ export default function HomePage({ initialFabrics, fabricCount, heroSrc, showroo
         .featured { display: grid; gap: 24px; align-items: center; }
         .featured__media { aspect-ratio: 4 / 5; }
         .featured__copy { display: flex; flex-direction: column; gap: 16px; }
-        .featured__copy > .ds-badge { margin-inline-start: -10px; }
         @media (min-width: 900px) {
           .featured { grid-template-columns: 1fr 1fr; gap: clamp(40px, 6vw, 96px); }
           .featured__media { aspect-ratio: 1 / 1; }
@@ -450,6 +442,15 @@ export default function HomePage({ initialFabrics, fabricCount, heroSrc, showroo
   );
 }
 
+const STRIP_HREFS = [
+  "/fabrics?category=suit",
+  "/fabrics?q=linen",
+  "/fabrics?category=suit",
+  "/fabrics?category=jacket",
+  "/bespoke",
+  "/about",
+] as const;
+
 /** 7. Equal-height captioned photos, cropped at both edges, swipeable. Starts centred. */
 function ImageStrip({ rtl, captions, showroomSrc }: { rtl: boolean; captions: string[]; showroomSrc: string | null }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -463,13 +464,15 @@ function ImageStrip({ rtl, captions, showroomSrc }: { rtl: boolean; captions: st
 
   return (
     <section className="ds-section-tight" aria-label={captions.join("، ")}>
-      <div ref={ref} className="ds-track strip" data-stagger="" tabIndex={0} aria-label={rtl ? "صور" : "Gallery"}>
+      <div ref={ref} className="ds-track strip" role="region" data-stagger="" tabIndex={0} aria-label={rtl ? "صور الخامات والمعرض" : "Fabric and showroom gallery"}>
         {images.map((src, i) => (
           <figure key={src} className="strip__item" data-reveal="">
-            <div className="ds-media strip__media">
-              <Image src={src} alt="" fill sizes="(max-width: 640px) 60vw, 300px" />
-            </div>
-            <figcaption className="strip__caption">{captions[i]}</figcaption>
+            <Link href={STRIP_HREFS[i] ?? "/fabrics"} className="strip__link">
+              <div className="ds-media ds-zoom strip__media">
+                <Image src={src} alt="" fill sizes="(max-width: 640px) 60vw, 300px" />
+              </div>
+              <figcaption className="strip__caption">{captions[i]}</figcaption>
+            </Link>
           </figure>
         ))}
       </div>
@@ -477,6 +480,8 @@ function ImageStrip({ rtl, captions, showroomSrc }: { rtl: boolean; captions: st
         .strip { margin-inline: 0; scroll-padding-inline: 0; }
         .strip > * { scroll-snap-align: center; }
         .strip__item { width: clamp(180px, 22vw, 300px); }
+        .strip__link { display: block; color: inherit; }
+        .strip__link:hover .strip__caption { text-decoration: underline; text-underline-offset: 4px; }
         .strip__media { height: clamp(240px, 29vw, 400px); border-radius: var(--r-card); }
         .strip__media img { object-fit: cover; }
         .strip__caption { margin-top: 12px; font-size: 15px; font-weight: var(--w-medium); color: var(--text-strong); }

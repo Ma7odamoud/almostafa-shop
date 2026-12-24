@@ -2,19 +2,14 @@
 // Write the accent word between asterisks in copy: "أقمشة *مختارة*". Only one accent word per heading.
 import React from "react";
 
-export function renderAccent(text: string, ornament = false): React.ReactNode {
+export function renderAccent(text: string): React.ReactNode {
   const parts = text.split(/\*(.+?)\*/);
   if (parts.length === 1) return text;
   return parts.map((part, i) =>
     i % 2 === 1 ? (
-      <React.Fragment key={i}>
-        {ornament && (
-          <span className="accent-ornament" aria-hidden="true">
-            ✦
-          </span>
-        )}
-        <span className="accent-word">{part}</span>
-      </React.Fragment>
+      <span key={i} className="accent-word">
+        {part}
+      </span>
     ) : (
       <React.Fragment key={i}>{part}</React.Fragment>
     ),
@@ -45,7 +40,7 @@ export function SectionTitle({
           data-reveal={enter ? undefined : ""}
           style={{ "--i": i } as React.CSSProperties}
         >
-          {renderAccent(line, true)}
+          {renderAccent(line)}
         </span>
       ))}
     </Tag>

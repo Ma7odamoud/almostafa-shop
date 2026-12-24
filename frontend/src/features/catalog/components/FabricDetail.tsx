@@ -1,6 +1,6 @@
 // Single fabric view — Luxury tailoring detail page with specs, zoom, pill selectors, breadcrumbs
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useLang } from "@/lib/preferences/preferences";
 import { useCartUI } from "@/features/cart/cart-ui";
@@ -61,6 +61,7 @@ export default function FabricDetail({ fabric, similar }: { fabric: Fabric; simi
   const [sizeOpen, setSizeOpen] = useState(false);
   const [zoomOpen, setZoomOpen] = useState(false);
   const [added, setAdded] = useState(false);
+  const zoomTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   // Sync meters when garment/size changes
   useEffect(() => {
@@ -70,6 +71,23 @@ export default function FabricDetail({ fabric, similar }: { fabric: Fabric; simi
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (sizeRow && sizeRow.meters > 0) setMeters(sizeRow.meters);
   }, [garment, size]);
+
+  // Lock page scroll, listen for Escape on document, and restore focus when zoom lightbox closes.
+  useEffect(() => {
+    if (!zoomOpen) return;
+    const triggerEl = zoomTriggerRef.current;
+    const prevOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setZoomOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.documentElement.style.overflow = prevOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+      triggerEl?.focus();
+    };
+  }, [zoomOpen]);
 
   const isAr = locale === "ar";
   const name = isAr ? fabric.nameAr : fabric.nameEn;
@@ -104,7 +122,7 @@ export default function FabricDetail({ fabric, similar }: { fabric: Fabric; simi
   const enter = (i: number) => ({ "--i": i } as React.CSSProperties);
 
   return (
-    <div className="ds-page fabric">
+    <div className={`ds-page fabric${!soldOut ? " fabric--has-bar" : ""}`}>
       <div className="ds-container">
         {/* Breadcrumbs */}
         <nav aria-label={isAr ? "مسار التنقل" : "Breadcrumb"} className="fabric__crumbs ds-enter" style={enter(0)}>
@@ -123,6 +141,7 @@ export default function FabricDetail({ fabric, similar }: { fabric: Fabric; simi
           {/* ── Photos + Zoom ── */}
           <div className="fabric__gallery ds-enter" style={enter(1)}>
             <button
+              ref={zoomTriggerRef}
               type="button"
               className="ds-media fabric__main"
               onClick={() => setZoomOpen(true)}
@@ -140,7 +159,7 @@ export default function FabricDetail({ fabric, similar }: { fabric: Fabric; simi
                 fetchPriority="high"
                 decoding="async"
                 onError={(e) => handleImageError(e, currentImgSrc,
-                    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='500' viewBox='0 0 400 500'%3E%3Crect fill='%233B3A22' width='400' height='500'/%3E%3Ctext x='50%25' y='50%25' fill='%23D6D0BC' text-anchor='middle' dy='.35em' font-size='16' font-family='serif'%3EAl-Mostafa%3C/text%3E%3C/svg%3E")}
+                    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='500' viewBox='0 0 400 500'%3E%3Crect fill='%23080C14' width='400' height='500'/%3E%3Ctext x='50%25' y='50%25' fill='%23D6D0BC' text-anchor='middle' dy='.35em' font-size='16' font-family='serif'%3EAl-Mostafa%3C/text%3E%3C/svg%3E")}
               />
               <span className="ds-badge ds-frost-img fabric__zoom-cue" aria-hidden="true">
                 <MagnifyingGlassIcon size={14} />
@@ -179,11 +198,9 @@ export default function FabricDetail({ fabric, similar }: { fabric: Fabric; simi
 
           {/* ── Info panel ── */}
           <div className="fabric__info">
-            <div className="fabric__tags ds-enter" style={enter(2)}>
-              {tags.map((tag) => (
-                <span key={tag} className="ds-badge ds-badge--frost">{tag}</span>
-              ))}
-            </div>
+            <p className="ds-label fabric__meta-line ds-enter" style={enter(2)}>
+              {tags.filter(Boolean).join(" · ")}
+            </p>
             <h1 className="ds-page-title fabric__title ds-enter" style={enter(3)}>{name}</h1>
 
             <div className="fabric__price-row ds-enter" style={enter(4)}>
@@ -306,6 +323,24 @@ export default function FabricDetail({ fabric, similar }: { fabric: Fabric; simi
         )}
       </div>
 
+      {/* Sticky mobile action bar (thumb zone on <900px) */}
+      {!soldOut && (
+        <div className="fabric__mobile-bar ds-frost" role="region" aria-label={isAr ? "ملخص الإضافة للسلة" : "Add to cart summary"}>
+          <div className="fabric__mobile-meta">
+            <span className="ds-label fabric__muted">
+              {meters} {t(locale, "meters")}
+            </span>
+            <span className="ds-price fabric__mobile-price">
+              {totalPrice ? totalPrice : t(locale, "demoPrice")}
+            </span>
+          </div>
+          <button type="button" onClick={handleAddToCart} className={`ds-btn ds-btn--action fabric__mobile-add${added ? " is-added" : ""}`}>
+            {added ? <CheckIcon size={16} /> : <PlusIcon size={15} />}
+            <span>{added ? (isAr ? "أُضيف للسلة" : "Added") : t(locale, "addToCart")}</span>
+          </button>
+        </div>
+      )}
+
       {/* Size Guide Modal */}
       <SizeGuideModal open={sizeOpen} onClose={() => setSizeOpen(false)} />
 
@@ -316,9 +351,6 @@ export default function FabricDetail({ fabric, similar }: { fabric: Fabric; simi
           aria-modal="true"
           aria-label={isAr ? "عرض مكبر للقماش" : "Zoomed fabric view"}
           onClick={() => setZoomOpen(false)}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") setZoomOpen(false);
-          }}
           className="fabric__lightbox"
         >
           <button
@@ -343,6 +375,9 @@ export default function FabricDetail({ fabric, similar }: { fabric: Fabric; simi
         @media (min-width: 900px) {
           .fabric__grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 56px; }
           .fabric__gallery { position: sticky; top: calc(var(--nav-h) + var(--nav-top) + 24px); }
+        }
+        @media (max-width: 899px) {
+          .fabric--has-bar { padding-bottom: 104px; }
         }
         .fabric__gallery { display: flex; flex-direction: column; gap: 12px; }
         .fabric__main {
@@ -380,7 +415,7 @@ export default function FabricDetail({ fabric, similar }: { fabric: Fabric; simi
         .fabric__thumb[aria-pressed="true"] { opacity: 1; box-shadow: 0 0 0 2px var(--text-strong); }
         .fabric__thumb img { width: 100%; height: 100%; object-fit: cover; }
         .fabric__info { display: flex; flex-direction: column; gap: 20px; }
-        .fabric__tags { display: flex; flex-wrap: wrap; gap: 8px; }
+        .fabric__meta-line { margin: 0; color: var(--text-soft); letter-spacing: 0.04em; }
         .fabric__title { margin: 0; }
         .fabric__muted { color: var(--text-soft); }
         .fabric__price-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
@@ -395,13 +430,43 @@ export default function FabricDetail({ fabric, similar }: { fabric: Fabric; simi
         .fabric__pills { flex-wrap: wrap; align-self: flex-start; max-width: 100%; }
         .fabric__pills .ds-tab { animation: ds-rise var(--d-state) var(--ease-out) both; --rise: 6px; }
         .fabric__stepper-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-        .fabric__stepper { display: inline-flex; align-items: center; border: 1px solid var(--hairline); border-radius: var(--r-pill); background: var(--surface); }
-        .fabric__stepper span { min-width: 72px; text-align: center; font-size: 16px; font-weight: var(--w-medium); color: var(--text-strong); }
         .fabric__total { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-top: 16px; border-top: 1px solid var(--hairline); color: var(--text); font-size: 15px; }
         .fabric__total .ds-price { font-size: 22px; }
         .fabric__ctas { display: flex; flex-direction: column; gap: 8px; }
         .fabric__add, .fabric__inquiry { width: 100%; min-height: 52px; text-align: center; }
-        .fabric__add.is-added { background: color-mix(in srgb, var(--color-success) 18%, transparent); color: var(--color-success); border-color: var(--color-success); }
+        .fabric__add.is-added,
+        .fabric__mobile-add.is-added {
+          background: var(--color-success);
+          color: var(--paper);
+          border-color: var(--color-success);
+        }
+        .fabric__mobile-bar {
+          display: none;
+        }
+        @media (max-width: 899px) {
+          .fabric__mobile-bar {
+            position: fixed;
+            inset-inline: 12px;
+            bottom: max(12px, env(safe-area-inset-bottom));
+            z-index: 900;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 14px;
+            border-radius: var(--r-pill);
+            box-shadow: var(--shadow-float);
+          }
+          .fabric__mobile-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+            padding-inline-start: 6px;
+          }
+          .fabric__mobile-price { font-size: 16px; }
+          .fabric__mobile-add { min-height: 44px; padding-inline: 20px; flex-shrink: 0; }
+        }
         @keyframes ds-zoom-rise { from { transform: translate3d(0, 14px, 0) scale(0.98); } to { transform: none; } }
         .fabric__lightbox {
           position: fixed;

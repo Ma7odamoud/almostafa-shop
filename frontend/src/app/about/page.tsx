@@ -55,14 +55,16 @@ export default function AboutPage() {
 
       <section>
         <div className="ds-container">
-          <div className="ds-grid ds-grid--3" data-stagger="">
+          <ul className="ds-spec-list" data-stagger="">
             {CARDS.map((card) => (
-              <article key={card.titleEn} className="ds-card" data-reveal="card">
-                <h2 className="ds-card-title">{isAr ? card.titleAr : card.titleEn}</h2>
-                <p>{isAr ? card.descAr : card.descEn}</p>
-              </article>
+              <li key={card.titleEn} className="ds-spec-row" data-reveal="">
+                <div className="ds-spec-row__head">
+                  <h2 className="ds-card-title">{isAr ? card.titleAr : card.titleEn}</h2>
+                </div>
+                <p className="ds-spec-row__body">{isAr ? card.descAr : card.descEn}</p>
+              </li>
             ))}
-          </div>
+          </ul>
           <div className="ds-actions" style={{ justifyContent: "center", marginTop: 48 }} data-reveal="">
             <Link href="/fabrics" className="ds-btn ds-btn--action">
               {isAr ? "تصفح الأقمشة" : "Browse Fabrics"}

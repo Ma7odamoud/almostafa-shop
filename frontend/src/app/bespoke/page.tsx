@@ -6,21 +6,25 @@ import { useLang } from "@/lib/preferences/preferences";
 import PageHeader from "@/components/ui/PageHeader";
 import { SectionTitle } from "@/components/ui/Accent";
 import { CheckIcon, ClockIcon, MapPinIcon, RulerIcon } from "@/components/ui/Icons";
+import { STORE_SETTINGS } from "@/lib/constants/store";
 
 const CUSTOMIZATIONS = [
   {
+    num: "01",
     titleAr: "اللياقة والقَصّة",
     titleEn: "Lapels & Silhouette",
     descAr: "لياقة مدببة (Peak)، كلاسيكية (Notch)، أو شال، مع قصة كلاسيكية أو Slim Fit مريحة.",
     descEn: "Peak, Notch, or Shawl lapels paired with a classic structured or contemporary tailored silhouette.",
   },
   {
+    num: "02",
     titleAr: "البطانة والأزرار",
     titleEn: "Linings & Buttons",
     descAr: "بطانات حرير/كوبرو فاخرة وأزرار طبيعية (Horn / Mother of Pearl) بتناسق تام مع القماش.",
     descEn: "Breathable Bemberg linings and natural horn or corozo buttons matched to your cloth.",
   },
   {
+    num: "03",
     titleAr: "البروفات والضبط",
     titleEn: "Fittings & Precision",
     descAr: "أخذ المقاسات يدوياً في معرض وسط البلد مع بروفة لضمان انسيابية الكتف والظهر.",
@@ -58,14 +62,17 @@ export default function BespokePage() {
 
       <section className="ds-section">
         <div className="ds-container">
-          <div className="ds-grid ds-grid--3" data-stagger="">
+          <ol className="ds-spec-list" data-stagger="">
             {CUSTOMIZATIONS.map((item) => (
-              <article key={item.titleEn} className="ds-card" data-reveal="card">
-                <h2 className="ds-card-title">{isAr ? item.titleAr : item.titleEn}</h2>
-                <p>{isAr ? item.descAr : item.descEn}</p>
-              </article>
+              <li key={item.titleEn} className="ds-spec-row" data-reveal="">
+                <div className="ds-spec-row__head">
+                  <span className="ds-spec-row__num">{item.num}</span>
+                  <h2 className="ds-card-title">{isAr ? item.titleAr : item.titleEn}</h2>
+                </div>
+                <p className="ds-spec-row__body">{isAr ? item.descAr : item.descEn}</p>
+              </li>
             ))}
-          </div>
+          </ol>
         </div>
       </section>
 
@@ -88,11 +95,11 @@ export default function BespokePage() {
               <div className="ds-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                 <span className="bespoke-meta" style={{ color: "var(--text-strong)" }}>
                   <MapPinIcon size={18} />
-                  {isAr ? "معرض المصطفى — وسط البلد، القاهرة" : "Al-Mostafa Atelier — Downtown Cairo"}
+                  {isAr ? `معرض المصطفى — ${STORE_SETTINGS.ADDRESS_AR}` : `Al-Mostafa Atelier — ${STORE_SETTINGS.ADDRESS_EN}`}
                 </span>
                 <span className="bespoke-meta">
                   <ClockIcon size={18} />
-                  {isAr ? "السبت – الخميس: 10:00 ص – 10:00 م" : "Sat – Thu: 10:00 AM – 10:00 PM"}
+                  {isAr ? STORE_SETTINGS.HOURS_AR : STORE_SETTINGS.HOURS_EN}
                 </span>
                 <span className="bespoke-meta">
                   <RulerIcon size={18} />

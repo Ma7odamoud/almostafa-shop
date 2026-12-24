@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useLang } from "@/lib/preferences/preferences";
 import { t } from "@/lib/i18n";
 import { CheckIcon, ClockIcon, EnvelopeIcon, MapPinIcon } from "@/components/ui/Icons";
+import { STORE_SETTINGS } from "@/lib/constants/store";
 import PageHeader from "@/components/ui/PageHeader";
 
 function ContactContent() {
@@ -22,7 +23,10 @@ function ContactContent() {
   const [preferredDate, setPreferredDate] = useState("");
   const [fabricInterest, setFabricInterest] = useState(initialFabric);
   const [message, setMessage] = useState("");
-  const [sent, setSent] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const today = new Date().toISOString().split("T")[0];
 
   useEffect(() => {
     // Intentional: re-sync local UI state when the URL / selection changes (pre-existing behaviour).
@@ -32,12 +36,12 @@ function ContactContent() {
     if (fab) setFabricInterest(fab);
   }, [searchParams]);
 
-  function buildMailtoHref() {
+  function buildPayload() {
     const subject =
       mode === "tailoring"
         ? `Tailoring Request — ${name || "Customer"}`
         : `Inquiry — ${name || "Customer"}`;
-    const bodyLines = [
+    const body = [
       `Name: ${name}`,
       `Email: ${email}`,
       mode === "tailoring" ? `Garment: ${garmentType}` : null,
@@ -48,13 +52,29 @@ function ContactContent() {
     ]
       .filter((x) => x !== null)
       .join("\n");
-
-    return `mailto:contactalmostafainfo@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyLines)}`;
+    return {
+      subject,
+      body,
+      href: `mailto:${STORE_SETTINGS.EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
+    };
   }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setSent(true);
+    setCopied(false);
+    setReady(true);
+  }
+
+  async function copyMessage() {
+    const { subject, body } = buildPayload();
+    const text = `To: ${STORE_SETTINGS.EMAIL}\nSubject: ${subject}\n\n${body}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 3000);
+    } catch {
+      /* clipboard unavailable */
+    }
   }
 
   const tabs = [
@@ -76,20 +96,20 @@ function ContactContent() {
         {/* Contact info */}
         <aside className="contact-info" data-stagger="">
           <InfoBlock index={0} icon={<EnvelopeIcon size={20} />} label={t(locale, "contactEmail")}>
-            <a href="mailto:contactalmostafainfo@gmail.com" className="ds-link contact-info__mail">
-              contactalmostafainfo@gmail.com
+            <a href={`mailto:${STORE_SETTINGS.EMAIL}`} className="ds-link contact-info__mail">
+              {STORE_SETTINGS.EMAIL}
             </a>
           </InfoBlock>
           <InfoBlock index={1} icon={<MapPinIcon size={20} />} label={t(locale, "contactAddress")}>
-            <span>{isAr ? "وسط البلد، القاهرة، مصر" : "Downtown Cairo, Egypt"}</span>
+            <span>{isAr ? STORE_SETTINGS.ADDRESS_AR : STORE_SETTINGS.ADDRESS_EN}</span>
           </InfoBlock>
           <InfoBlock index={2} icon={<ClockIcon size={20} />} label={t(locale, "contactHours")}>
-            <span>{isAr ? "السبت – الخميس: 10:00 ص – 10:00 م" : "Sat – Thu: 10:00 AM – 10:00 PM"}</span>
+            <span>{isAr ? STORE_SETTINGS.HOURS_AR : STORE_SETTINGS.HOURS_EN}</span>
           </InfoBlock>
         </aside>
 
         {/* Contact / Tailoring form */}
-        <div className="ds-card contact-form-card ds-enter" style={{ "--i": 2 } as React.CSSProperties}>
+        <div className="ds-card contact-form-card">
           <div className="ds-tabs contact-tabs" role="group" aria-label={isAr ? "نوع الطلب" : "Request type"}>
             {tabs.map((tab) => (
               <button
@@ -99,7 +119,7 @@ function ContactContent() {
                 aria-pressed={mode === tab.key}
                 onClick={() => {
                   setMode(tab.key);
-                  setSent(false);
+                  setReady(false);
                 }}
               >
                 {isAr ? tab.ar : tab.en}
@@ -107,16 +127,33 @@ function ContactContent() {
             ))}
           </div>
 
-          {sent ? (
+          {ready ? (
             <div className="contact-sent ds-enter" role="status">
               <span className="contact-sent__icon" aria-hidden="true">
-                <CheckIcon size={24} />
+                <EnvelopeIcon size={24} />
               </span>
-              <p className="ds-body">{t(locale, "messageSent")}</p>
-              <a href={buildMailtoHref()} className="ds-btn ds-btn--action">
-                <EnvelopeIcon size={16} />
-                <span>{isAr ? "إرسال عبر تطبيق البريد" : "Open in Email App"}</span>
-              </a>
+              <p className="ds-body">
+                {isAr
+                  ? "رسالتك جاهزة للإرسال. افتح تطبيق البريد لإرسالها مباشرة، أو انسخ نص الرسالة وأرسله لنا على بريدنا."
+                  : "Your request is ready to send. Open your email app to send it directly, or copy the message below."}
+              </p>
+              <div className="ds-actions" style={{ justifyContent: "center" }}>
+                <a href={buildPayload().href} className="ds-btn ds-btn--action">
+                  <EnvelopeIcon size={16} />
+                  <span>{isAr ? "إرسال عبر تطبيق البريد" : "Open in Email App"}</span>
+                </a>
+                <button type="button" onClick={copyMessage} className="ds-btn ds-btn--ghost">
+                  {copied && <CheckIcon size={16} />}
+                  <span>
+                    {copied
+                      ? isAr ? "تم النسخ" : "Copied"
+                      : isAr ? "نسخ الرسالة والبريد" : "Copy message & email"}
+                  </span>
+                </button>
+              </div>
+              <button type="button" onClick={() => setReady(false)} className="ds-link" style={{ fontSize: 14, color: "var(--text-soft)", background: "none", border: 0, cursor: "pointer", minHeight: 44 }}>
+                {isAr ? "تعديل البيانات" : "Edit details"}
+              </button>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="contact-form" key={mode}>
@@ -156,6 +193,8 @@ function ContactContent() {
                     value={preferredDate}
                     onChange={setPreferredDate}
                     type="date"
+                    min={today}
+                    hint={isAr ? "المعرض مفتوح من السبت إلى الخميس (مغلق الجمعة)." : "Showroom open Saturday – Thursday (closed Fridays)."}
                   />
                 </div>
               )}
@@ -168,9 +207,11 @@ function ContactContent() {
               <button type="submit" className="ds-btn ds-btn--action contact-form__submit">
                 {mode === "tailoring"
                   ? isAr
-                    ? "تأكيد طلب التفصيل"
-                    : "Request Appointment"
-                  : t(locale, "send")}
+                    ? "تجهيز طلب التفصيل"
+                    : "Prepare Appointment Request"
+                  : isAr
+                    ? "تجهيز الرسالة"
+                    : "Prepare Message"}
               </button>
             </form>
           )}
@@ -209,10 +250,11 @@ function ContactContent() {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          color: var(--color-success);
-          background: color-mix(in srgb, var(--color-success) 15%, transparent);
+          color: var(--text-strong);
+          background: var(--surface);
+          border: 1px solid var(--hairline);
         }
-        .contact-sent .ds-body { color: var(--text-strong); max-width: 40ch; }
+        .contact-sent .ds-body { color: var(--text-strong); max-width: 44ch; }
         @media (min-width: 900px) {
           .contact-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 48px; }
           .contact-info { position: sticky; top: calc(var(--nav-h) + var(--nav-top) + 24px); gap: 24px; }
@@ -242,7 +284,7 @@ function InfoBlock({ index, icon, label, children }: { index: number; icon: Reac
   );
 }
 
-function FormField({ id, label, value, onChange, type, required, autoComplete }: {
+function FormField({ id, label, value, onChange, type, required, autoComplete, min, hint }: {
   id: string;
   label: string;
   value: string;
@@ -250,11 +292,23 @@ function FormField({ id, label, value, onChange, type, required, autoComplete }:
   type: string;
   required?: boolean;
   autoComplete?: string;
+  min?: string;
+  hint?: string;
 }) {
   return (
     <div className="ds-field">
       <label htmlFor={id}>{label}</label>
-      <input id={id} type={type} value={value} onChange={(e) => onChange(e.target.value)} required={required} autoComplete={autoComplete} />
+      <input
+        id={id}
+        type={type}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        required={required}
+        autoComplete={autoComplete}
+        min={min}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+      />
+      {hint && <p id={`${id}-hint`} className="ds-field-hint">{hint}</p>}
     </div>
   );
 }

@@ -39,6 +39,8 @@ export default function Header() {
   const [searchInput, setSearchInput] = useState("");
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
+  const searchPanelRef = React.useRef<HTMLDivElement>(null);
+  const searchTriggerRef = React.useRef<HTMLButtonElement | null>(null);
 
   const cartCount = items.length; // number of fabrics (not metres)
   const isHome = pathname === "/";
@@ -67,9 +69,29 @@ export default function Header() {
 
   useEffect(() => {
     if (!searchOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSearchOpen(false);
+    const closeAndRestore = () => {
+      setSearchOpen(false);
+      window.requestAnimationFrame(() => searchTriggerRef.current?.focus({ preventScroll: true }));
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeAndRestore();
+      }
+    };
+    const onPointerDown = (e: MouseEvent) => {
+      const target = e.target as Node | null;
+      if (!target) return;
+      if (searchPanelRef.current?.contains(target)) return;
+      if (searchTriggerRef.current?.contains(target)) return;
+      setSearchOpen(false);
+    };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onPointerDown);
+    };
   }, [searchOpen]);
 
   const transparent = isHome && !scrolled && !searchOpen;
@@ -120,7 +142,10 @@ export default function Header() {
             <button
               type="button"
               className="site-nav__search-pill"
-              onClick={() => setSearchOpen((s) => !s)}
+              onClick={(e) => {
+                searchTriggerRef.current = e.currentTarget;
+                setSearchOpen((s) => !s);
+              }}
               aria-expanded={searchOpen}
               aria-controls="site-search"
             >
@@ -130,7 +155,10 @@ export default function Header() {
             <button
               type="button"
               className="ds-icon-btn site-nav__search-icon"
-              onClick={() => setSearchOpen((s) => !s)}
+              onClick={(e) => {
+                searchTriggerRef.current = e.currentTarget;
+                setSearchOpen((s) => !s);
+              }}
               aria-label={isAr ? "بحث" : "Search"}
               aria-expanded={searchOpen}
               aria-controls="site-search"
@@ -163,7 +191,7 @@ export default function Header() {
 
         {/* Search panel (frosted) */}
         {searchOpen && (
-          <div id="site-search" className="site-nav__search ds-frost">
+          <div id="site-search" ref={searchPanelRef} className="site-nav__search ds-frost">
             <form
               role="search"
               onSubmit={(e) => {
@@ -179,7 +207,7 @@ export default function Header() {
                 autoFocus
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder={isAr ? "ابحث عن قماش (صوف، كتان، كحلي...)" : "Search fabrics (wool, linen, navy...)"}
+                placeholder={isAr ? "ابحث عن قماش أو خامة..." : "Search fabric or material..."}
                 aria-label={isAr ? "بحث عن قماش" : "Search fabrics"}
                 className="site-nav__search-input"
               />

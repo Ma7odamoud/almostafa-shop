@@ -21,8 +21,13 @@ export default function CartPage() {
 
       <div className="ds-container">
         {items.length === 0 ? (
-          <div className="ds-card cart-empty" data-reveal="">
-            <p className="ds-body" style={{ fontSize: 18, color: "var(--text-strong)" }}>{t(locale, "cartEmpty")}</p>
+          <div className="ds-narrow cart-empty" data-reveal="">
+            <p className="ds-card-title">{t(locale, "cartEmpty")}</p>
+            <p className="ds-body" style={{ color: "var(--text-soft)", maxWidth: "46ch" }}>
+              {isAr
+                ? "استعرض الأقمشة المتوفرة واختر الأمتار المناسبة لتفصيل قطعتك."
+                : "Browse our curated fabrics and choose the meterage for your garment."}
+            </p>
             <Link href="/fabrics" className="ds-btn ds-btn--action">
               {t(locale, "continueShopping")}
             </Link>
@@ -97,14 +102,12 @@ export default function CartPage() {
       </div>
 
       <style jsx global>{`
-        .cart-empty { display: flex; flex-direction: column; align-items: center; gap: 24px; padding-block: 56px; text-align: center; }
+        .cart-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding-block: 24px 48px; border-top: 1px solid var(--hairline); }
         .cart-layout { display: grid; gap: 24px; align-items: start; }
         .cart-list { list-style: none; display: flex; flex-direction: column; gap: 12px; }
         .cart-row { display: flex; flex-direction: column; gap: 12px; }
         .cart-row__top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
         .cart-row__bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-        .cart-stepper { display: inline-flex; align-items: center; border: 1px solid var(--hairline); border-radius: var(--r-pill); background: var(--surface); }
-        .cart-stepper span { min-width: 60px; text-align: center; font-size: 15px; font-weight: var(--w-medium); color: var(--text-strong); }
         .cart-summary { display: flex; flex-direction: column; gap: 16px; }
         .cart-summary__line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 15px; color: var(--text); }
         .cart-summary__total { padding-top: 16px; border-top: 1px solid var(--hairline); color: var(--text-strong); font-size: 17px; }

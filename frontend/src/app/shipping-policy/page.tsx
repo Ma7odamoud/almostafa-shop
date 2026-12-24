@@ -38,14 +38,16 @@ export default function ShippingPolicyPage() {
     <div className="ds-page">
       <PageHeader lines={isAr ? ["سياسة الشحن", "والقص و*الاسترجاع*"] : ["Shipping, cutting", "& *returns*"]} />
       <div className="ds-container">
-        <div className="ds-stack ds-narrow" data-stagger="">
+        <ul className="ds-spec-list" data-stagger="">
           {sections.map((s) => (
-            <section key={s.titleEn} className="ds-card" data-reveal="card">
-              <h2 className="ds-card-title">{isAr ? s.titleAr : s.titleEn}</h2>
-              <p>{isAr ? s.bodyAr : s.bodyEn}</p>
-            </section>
+            <li key={s.titleEn} className="ds-spec-row" data-reveal="">
+              <div className="ds-spec-row__head">
+                <h2 className="ds-card-title">{isAr ? s.titleAr : s.titleEn}</h2>
+              </div>
+              <p className="ds-spec-row__body">{isAr ? s.bodyAr : s.bodyEn}</p>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </div>
   );

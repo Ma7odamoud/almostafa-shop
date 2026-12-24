@@ -150,7 +150,6 @@ export default function Footer() {
         }
         @media (min-width: 640px) {
           .site-footer__cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-          .site-footer__link { min-height: 36px; }
         }
         @media (min-width: 1024px) {
           .site-footer__grid { grid-template-columns: 1fr 1.6fr; gap: 64px; }

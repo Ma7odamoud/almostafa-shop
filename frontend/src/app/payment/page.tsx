@@ -1,6 +1,7 @@
 // Checkout page. Orders are priced by the backend and confirmed by phone before dispatch.
 "use client";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLang } from "@/lib/preferences/preferences";
 import { useCart } from "@/features/cart/cart-context";
@@ -27,6 +28,8 @@ export default function PaymentPage() {
   const router = useRouter();
 
   const [options, setOptions] = useState<CheckoutOptions | null>(null);
+  const [optionsLoading, setOptionsLoading] = useState(true);
+  const [optionsError, setOptionsError] = useState(false);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -41,11 +44,30 @@ export default function PaymentPage() {
   // One key per checkout attempt; kept across retries so a resubmission can never create a second order.
   const idempotencyKey = useRef<string | null>(null);
 
+  const loadOptions = useCallback((signal?: AbortSignal) => {
+    setOptionsLoading(true);
+    setOptionsError(false);
+    ordersService
+      .options(signal)
+      .then((data) => {
+        setOptions(data);
+        setOptionsLoading(false);
+      })
+      .catch((err) => {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        setOptionsError(true);
+        setOptionsLoading(false);
+      });
+  }, []);
+
   useEffect(() => {
     const controller = new AbortController();
-    ordersService.options(controller.signal).then(setOptions).catch(() => {});
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadOptions(controller.signal);
     return () => controller.abort();
-  }, []);
+  }, [loadOptions]);
+
+  const isAr = locale === "ar";
 
   if (confirmation) {
     return (
@@ -81,6 +103,30 @@ export default function PaymentPage() {
     );
   }
 
+  if (items.length === 0) {
+    return (
+      <div className="ds-page">
+        <PageHeader lines={isAr ? ["إتمام", "*الطلب*"] : ["Complete your", "*order*"]} />
+        <div className="ds-container">
+          <div className="ds-narrow pay-empty" data-reveal="">
+            <p className="ds-card-title">{t(locale, "cartEmpty")}</p>
+            <p className="ds-body" style={{ color: "var(--text-soft)", maxWidth: "46ch" }}>
+              {isAr
+                ? "اختر الأقمشة والأمتار المطلوبة أولاً ثم عد لإتمام طلبك."
+                : "Choose your fabrics and required meterage first, then return to complete your order."}
+            </p>
+            <Link href="/fabrics" className="ds-btn ds-btn--action" style={{ minHeight: 48 }}>
+              {t(locale, "continueShopping")}
+            </Link>
+          </div>
+        </div>
+        <style>{`
+          .pay-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding-block: 24px 48px; border-top: 1px solid var(--hairline); }
+        `}</style>
+      </div>
+    );
+  }
+
   function validate(): boolean {
     const e: Record<string, string> = {};
     const phoneDigits = toAsciiDigits(phone).replace(/[\s\-().]/g, "");
@@ -93,6 +139,14 @@ export default function PaymentPage() {
     if (!address.trim()) e.address = t(locale, "addressRequired");
     if (!method) e.method = t(locale, "methodRequired");
     setErrors(e);
+    const firstKey = Object.keys(e)[0];
+    if (firstKey) {
+      const el =
+        firstKey === "method"
+          ? document.querySelector<HTMLElement>('input[name="method"]')
+          : document.getElementById(firstKey);
+      el?.focus();
+    }
     return Object.keys(e).length === 0;
   }
 
@@ -137,8 +191,6 @@ export default function PaymentPage() {
     }
   }
 
-  const isAr = locale === "ar";
-
   return (
     <div className="ds-page">
       <PageHeader lines={isAr ? ["إتمام", "*الطلب*"] : ["Complete your", "*order*"]} />
@@ -147,6 +199,19 @@ export default function PaymentPage() {
         <div className="pay-grid">
           {/* Form */}
           <form onSubmit={handleSubmit} noValidate className="pay-form" data-reveal="">
+            {optionsError && (
+              <div role="alert" className="ds-card pay-alert">
+                <p className="ds-field-error" style={{ fontSize: 14 }}>
+                  {isAr
+                    ? "تعذر تحميل مناطق التوصيل وطرق الدفع. تحقق من الاتصال وحاول مرة أخرى."
+                    : "Could not load delivery areas and payment methods. Please check your connection and try again."}
+                </p>
+                <button type="button" className="ds-btn ds-btn--ghost ds-btn--sm" onClick={() => loadOptions()}>
+                  {isAr ? "إعادة المحاولة" : "Retry"}
+                </button>
+              </div>
+            )}
+
             <Field id="name" label={t(locale, "yourName")} value={name} onChange={setName} error={errors.name} autoComplete="name" />
             <Field
               id="phone"
@@ -171,24 +236,33 @@ export default function PaymentPage() {
                 value={governorate}
                 onChange={(e) => setGovernorate(e.target.value)}
                 autoComplete="address-level1"
+                disabled={optionsLoading}
                 aria-invalid={!!errors.governorate}
+                aria-describedby={errors.governorate ? "governorate-error" : "governorate-hint"}
               >
-                <option value="">{isAr ? "اختر المحافظة" : "Select governorate"}</option>
+                <option value="">
+                  {optionsLoading
+                    ? t(locale, "loading")
+                    : isAr ? "اختر المحافظة" : "Select governorate"}
+                </option>
                 {(options?.governorates ?? []).map((g) => (
                   <option key={g.value} value={g.value}>{isAr ? g.labelAr : g.labelEn}</option>
                 ))}
               </select>
-              <p className="ds-field-hint">{t(locale, "deliveryAreasNote")}</p>
-              {errors.governorate && <p className="ds-field-error">{errors.governorate}</p>}
+              <p id="governorate-hint" className="ds-field-hint">{t(locale, "deliveryAreasNote")}</p>
+              {errors.governorate && <p id="governorate-error" className="ds-field-error">{errors.governorate}</p>}
             </div>
             <Field id="area" label={t(locale, "area")} value={area} onChange={setArea} error={errors.area} autoComplete="address-level2" />
             <Field id="address" label={t(locale, "yourAddress")} value={address} onChange={setAddress} error={errors.address} multiline autoComplete="street-address" />
 
             {/* Payment method */}
-            <fieldset style={{ border: "none", padding: 0, margin: 0 }} className="ds-field">
+            <fieldset style={{ border: "none", padding: 0, margin: 0 }} className="ds-field" aria-describedby={errors.method ? "method-error" : undefined}>
               <legend className="ds-field-label" style={{ marginBottom: 8 }}>{t(locale, "paymentMethod")}</legend>
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {(options?.paymentMethods ?? []).map((opt) => {
+                {optionsLoading && (
+                  <p className="ds-field-hint">{t(locale, "loading")}</p>
+                )}
+                {!optionsLoading && (options?.paymentMethods ?? []).map((opt) => {
                   const selected = method === opt.value;
                   return (
                     <label key={opt.value} className="ds-choice">
@@ -209,7 +283,7 @@ export default function PaymentPage() {
                   );
                 })}
               </div>
-              {errors.method && <p className="ds-field-error">{errors.method}</p>}
+              {errors.method && <p id="method-error" className="ds-field-error">{errors.method}</p>}
             </fieldset>
 
             {submitError && (
@@ -218,9 +292,9 @@ export default function PaymentPage() {
 
             <button
               type="submit"
-              disabled={submitting || items.length === 0}
+              disabled={submitting || optionsError}
               className="ds-btn ds-btn--action"
-              style={{ width: "100%", minHeight: 56, fontSize: 16, opacity: items.length === 0 ? 0.5 : 1, cursor: items.length === 0 ? "not-allowed" : "pointer" }}
+              style={{ width: "100%", minHeight: 56, fontSize: 16, opacity: submitting || optionsError ? 0.55 : 1 }}
             >
               {submitting ? t(locale, "loading") : t(locale, "placeOrder")}
             </button>
@@ -229,39 +303,38 @@ export default function PaymentPage() {
           {/* Order summary — shown first on phones so customers see what they are ordering */}
           <aside className="pay-summary ds-card" data-reveal="">
             <h2 className="ds-card-title" style={{ marginBottom: 8 }}>{t(locale, "orderSummary")}</h2>
-            {items.length === 0 ? (
-              <p className="ds-body" style={{ color: "var(--text-soft)" }}>{t(locale, "cartEmpty")}</p>
-            ) : (
-              <>
-                {items.map((item) => {
-                  const itemName = isAr ? item.fabricNameAr : item.fabricNameEn;
-                  return (
-                    <div key={item.fabricId} className="pay-line">
-                      <div>
-                        <p style={{ color: "var(--text-strong)", fontSize: 15 }}>{itemName}</p>
-                        <p className="ds-label" style={{ color: "var(--text-soft)", marginTop: 2 }}>
-                          {item.meters} {t(locale, "meters")}
-                        </p>
-                      </div>
-                      <span className="ds-price" style={{ whiteSpace: "nowrap" }}>
-                        {item.pricePerMeter > 0 ? formatPrice(item.meters * item.pricePerMeter, locale) : "—"}
-                      </span>
-                    </div>
-                  );
-                })}
-                <div className="pay-line">
-                  <span style={{ fontSize: 15 }}>{t(locale, "deliveryFee")}</span>
-                  <span style={{ color: "var(--text-soft)", fontSize: 14 }}>{t(locale, "deliveryFeeTbc")}</span>
-                </div>
-                <div className="pay-line" style={{ borderBottom: 0, color: "var(--text-strong)" }}>
-                  <span style={{ fontWeight: 500 }}>{t(locale, "total")}</span>
-                  <span className="ds-price" style={{ fontSize: 20 }}>
-                    {total > 0 ? formatPrice(total, locale) : t(locale, "demoPrice")}
+            {items.map((item) => {
+              const itemName = isAr ? item.fabricNameAr : item.fabricNameEn;
+              return (
+                <div key={item.fabricId} className="pay-line">
+                  <div>
+                    <p style={{ color: "var(--text-strong)", fontSize: 15 }}>{itemName}</p>
+                    <p className="ds-label" style={{ color: "var(--text-soft)", marginTop: 2 }}>
+                      {item.meters} {t(locale, "meters")}
+                    </p>
+                  </div>
+                  <span className="ds-price" style={{ whiteSpace: "nowrap" }}>
+                    {item.pricePerMeter > 0 ? formatPrice(item.meters * item.pricePerMeter, locale) : "—"}
                   </span>
                 </div>
-                <p className="ds-field-hint" style={{ lineHeight: 1.6 }}>{t(locale, "deliveryNote")}</p>
-              </>
-            )}
+              );
+            })}
+            <div className="pay-line">
+              <span style={{ fontSize: 15 }}>{t(locale, "deliveryFee")}</span>
+              <span style={{ color: "var(--text-soft)", fontSize: 14 }}>{t(locale, "deliveryFeeTbc")}</span>
+            </div>
+            <div className="pay-line" style={{ borderBottom: 0, color: "var(--text-strong)" }}>
+              <span style={{ fontWeight: 500 }}>{t(locale, "total")}</span>
+              <span className="ds-price" style={{ fontSize: 20 }}>
+                {total > 0 ? formatPrice(total, locale) : t(locale, "demoPrice")}
+              </span>
+            </div>
+            <p className="ds-field-hint" style={{ lineHeight: 1.6 }}>
+              {t(locale, "deliveryNote")}{" "}
+              <Link href="/shipping-policy" className="ds-link" style={{ color: "var(--text-strong)", textDecorationColor: "currentColor" }}>
+                {isAr ? "سياسة الشحن والقص" : "Shipping & cutting policy"}
+              </Link>
+            </p>
           </aside>
         </div>
       </div>
@@ -269,6 +342,7 @@ export default function PaymentPage() {
       <style>{`
         .pay-grid { display: grid; gap: 24px; align-items: start; }
         .pay-form { display: flex; flex-direction: column; gap: 20px; }
+        .pay-alert { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border-color: color-mix(in srgb, var(--color-error) 45%, transparent); }
         .pay-summary { order: -1; display: flex; flex-direction: column; gap: 4px; }
         .pay-line { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--hairline); color: var(--text); }
         @media (min-width: 900px) {
@@ -298,11 +372,21 @@ function Field({ id, label, hint, value, onChange, error, multiline, type = "tex
     direction: ltr ? "ltr" : undefined,
     textAlign: ltr ? "start" : undefined,
   };
+  const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
   return (
     <div className="ds-field">
       <label htmlFor={id}>{label}</label>
       {multiline ? (
-        <textarea id={id} value={value} onChange={(e) => onChange(e.target.value)} style={style} rows={3} autoComplete={autoComplete} aria-invalid={!!error} />
+        <textarea
+          id={id}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          style={style}
+          rows={3}
+          autoComplete={autoComplete}
+          aria-invalid={!!error}
+          aria-describedby={describedBy}
+        />
       ) : (
         <input
           id={id}
@@ -314,10 +398,11 @@ function Field({ id, label, hint, value, onChange, error, multiline, type = "tex
           autoComplete={autoComplete}
           placeholder={placeholder}
           aria-invalid={!!error}
+          aria-describedby={describedBy}
         />
       )}
-      {hint && !error && <p className="ds-field-hint">{hint}</p>}
-      {error && <p className="ds-field-error">{error}</p>}
+      {hint && !error && <p id={`${id}-hint`} className="ds-field-hint">{hint}</p>}
+      {error && <p id={`${id}-error`} className="ds-field-error">{error}</p>}
     </div>
   );
 }

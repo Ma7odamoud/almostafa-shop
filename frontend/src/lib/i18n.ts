@@ -50,7 +50,7 @@ export const translations = {
     filterMaterial: "نوع القماش",
     filterCategory: "نوع الملبس",
     filterClear: "مسح الفلاتر",
-    noResults: "لا توجد أقمشة بهذا التصفية.",
+    noResults: "لا توجد أقمشة بهذه التصفية.",
     byCategory: "حسب النوع",
     suits: "بدل",
     jackets: "جاكيتات",

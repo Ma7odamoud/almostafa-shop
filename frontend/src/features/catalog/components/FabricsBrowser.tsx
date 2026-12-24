@@ -179,7 +179,7 @@ export default function FabricsBrowser({ initialResult, initialFacets }: Props) 
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={isAr ? "ابحث بالاسم، الخامة، أو اللون..." : "Search by fabric, material, or color..."}
+            placeholder={isAr ? "ابحث بالاسم أو الخامة..." : "Search fabric or material..."}
             aria-label={isAr ? "بحث في الأقمشة" : "Search fabrics"}
           />
           {searchQuery && (
@@ -231,18 +231,34 @@ export default function FabricsBrowser({ initialResult, initialFacets }: Props) 
             {loading && <p className="browse-msg">{t(locale, "loading")}</p>}
 
             {!loading && loadError && (
-              <p role="alert" className="browse-msg" style={{ color: "var(--color-error)" }}>
-                {loadError}
-              </p>
+              <div role="alert" className="ds-card browse-empty">
+                <p className="ds-body" style={{ color: "var(--color-error)" }}>{loadError}</p>
+                <button type="button" className="ds-btn ds-btn--ghost" onClick={() => window.location.reload()}>
+                  {isAr ? "إعادة المحاولة" : "Retry"}
+                </button>
+              </div>
             )}
             {!loading && !loadError && filtered.length === 0 && (
               <div className="ds-card browse-empty">
-                <p className="ds-body">{t(locale, "noResults")}</p>
-                {hasFilters && (
-                  <button type="button" className="ds-btn ds-btn--action" onClick={() => setFilters({ colors: [], patterns: [], materials: [], categories: [] })}>
-                    {t(locale, "filterClear")}
-                  </button>
-                )}
+                <p className="ds-body">
+                  {hasFilters || searchQuery.trim()
+                    ? t(locale, "noResults")
+                    : isAr
+                      ? "لا توجد أقمشة معروضة حالياً. يمكنك التواصل معنا للاستفسار عن المتوفر في المعرض."
+                      : "No fabrics are listed right now. Contact us to inquire about current showroom stock."}
+                </p>
+                <div className="ds-actions" style={{ justifyContent: "center" }}>
+                  {searchQuery.trim() && (
+                    <button type="button" className="ds-btn ds-btn--ghost" onClick={clearSearch}>
+                      {isAr ? "مسح البحث" : "Clear search"}
+                    </button>
+                  )}
+                  {hasFilters && (
+                    <button type="button" className="ds-btn ds-btn--action" onClick={() => setFilters({ colors: [], patterns: [], materials: [], categories: [] })}>
+                      {t(locale, "filterClear")}
+                    </button>
+                  )}
+                </div>
               </div>
             )}
 
@@ -265,7 +281,7 @@ export default function FabricsBrowser({ initialResult, initialFacets }: Props) 
       </div>
 
       <style jsx global>{`
-        .browse-search { position: relative; width: min(420px, 100%); display: flex; align-items: center; }
+        .browse-search { position: relative; width: min(440px, 100%); display: flex; align-items: center; }
         .browse-search__icon { position: absolute; inset-inline-start: 18px; color: var(--text-soft); display: flex; pointer-events: none; }
         .browse-search input {
           width: 100%;
@@ -284,9 +300,9 @@ export default function FabricsBrowser({ initialResult, initialFacets }: Props) 
         .browse-search__clear { position: absolute; inset-inline-end: 2px; color: var(--text-soft); }
 
         .browse-bar { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
-        .browse-cats { overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); }
+        .browse-cats { overflow-x: auto; scrollbar-width: none; max-width: 100%; }
         .browse-cats::-webkit-scrollbar { display: none; }
-        .browse-cats .ds-tabs { flex-wrap: nowrap; margin-inline-start: -4px; }
+        .browse-cats .ds-tabs { flex-wrap: nowrap; }
         .browse-cats .ds-tab { white-space: nowrap; }
         .browse-bar__end { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
         .browse-count { color: var(--text-soft); }

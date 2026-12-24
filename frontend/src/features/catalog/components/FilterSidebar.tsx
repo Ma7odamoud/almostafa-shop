@@ -169,7 +169,6 @@ function FilterContent({ idPrefix, locale, filters, options, toggle }: {
   toggle: (group: keyof FilterState, value: string) => void;
 }) {
   const groups: { key: keyof FilterState; label: string; color?: boolean }[] = [
-    { key: "categories", label: t(locale, "filterCategory") },
     { key: "colors", label: t(locale, "filterColor"), color: true },
     { key: "patterns", label: t(locale, "filterPattern") },
     { key: "materials", label: t(locale, "filterMaterial") },

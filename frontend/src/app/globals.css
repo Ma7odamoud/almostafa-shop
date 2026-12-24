@@ -108,67 +108,7 @@
 
   /* ── FONT FAMILIES ─────────────────────────────────────── */
   --font-ar: 'Tajawal', sans-serif;
-  --font-en: 'Cormorant Garamond', 'Amiri', Georgia, serif;
-
-  /* ── CONCRETE SIZE SCALE (Mobile defaults: measured at 390px) ── */
-  --fs-hero: 32px;
-  --lh-hero: 32px;
-  --fw-hero: 400;
-
-  --fs-h2: 28px;
-  --lh-h2: 33.6px;
-  --fw-h2: 700;
-
-  --fs-h6: 14px;
-  --lh-h6: 1.2;
-  --fw-h6: 700;
-
-  --fs-body: 14px;
-  --lh-body: 21px;
-  --fw-body: 600;
-
-  --fs-link: 13px;
-  --lh-link: 20px;
-  --fw-link: 400;
-
-  --fs-btn-hero: 20px;
-  --lh-btn-hero: 20px;
-  --fw-btn-hero: 400;
-
-  --fs-btn: 16px;
-  --lh-btn: 24px;
-  --fw-btn: 400;
-
-  --fs-btn-sm: 12px;
-  --lh-btn-sm: 18px;
-  --fw-btn-sm: 500;
-
-  --fs-notice: 12px;
-  --lh-notice: 1.2;
-  --fw-notice: 400;
-
-  --fs-micro: 10px;
-  --lh-micro: 1;
-  --fw-micro: 400;
-
-  --fs-cart-count: 11px;
-  --fw-cart-count: 700;
-  --ls-cart-count: -1px;
-
-  /* Header dimensions */
-  --header-height-desktop: 87px;
-  --header-height-mobile: 72px;
-}
-
-/* Desktop typography scale overrides (measured at 1280px) */
-@media (min-width: 768px) {
-  :root {
-    --fs-h2: 32px;
-    --lh-h2: 32px;
-
-    --fs-h6: 16px;
-    --lh-h6: 1;
-  }
+  --font-en: var(--font-cormorant), 'Tajawal', Georgia, serif;
 }
 
 /* ── LIGHT MODE PALETTE (Matched to Blue-Black) ── */
@@ -185,8 +125,8 @@
   --fg-body:     #4A5568;
   /* Decorative borders and ornaments: #B8C0CC */
   --border:      #B8C0CC;
-  --border-subtle: rgba(8, 12, 20, 0.12);
-  --ornament:    #B8C0CC;
+  --border-subtle: rgba(8, 12, 20, 0.16);
+  --ornament:    #8E99A8;
 
   /* Primary button background: #080C14 */
   --btn-bg:      #080C14;
@@ -206,10 +146,10 @@
   --input-border:#B8C0CC;
   --input-fg:    #080C14;
 
-  /* Contrast-safe status colors on light surfaces */
+  /* Contrast-safe status colors on light surfaces (>= 4.5:1) */
   --color-error:   #b03a3a;
-  --color-warning: #a85800;
-  --color-success: #2a7a3e;
+  --color-warning: #8f4700;
+  --color-success: #1e5c2e;
 }
 
 /* ---- Base ---- */
@@ -230,11 +170,17 @@ body {
   background-color: var(--bg);
   color: var(--fg-body);
   font-family: var(--font-ar);
-  line-height: var(--lh-body);
+  line-height: 1.6;
   min-height: 100vh;
   min-height: 100svh;
   overflow-x: clip;
+  caret-color: var(--fg);
   -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background-color: var(--btn-bg);
+  color: var(--btn-fg);
 }
 
 /* Set font by language on html element */
@@ -256,9 +202,9 @@ html[lang="en"] body {
   font-family: var(--font-ar);
 }
 
-/* iOS form field zoom prevention */
+/* iOS form field zoom prevention (16px minimum) */
 input, select, textarea {
-  font-size: 16px !important;
+  font-size: 16px;
   background-color: var(--input-bg);
   color: var(--input-fg);
   border: 1px solid var(--input-border);
@@ -291,49 +237,13 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--fg);
   font-weight: 400;
   letter-spacing: normal;
+  text-wrap: balance;
 }
 
 /* ---- Code & Monospace (slashed zeros) ---- */
 code, pre, kbd, samp {
   font-variant-numeric: slashed-zero;
   font-feature-settings: "zero" 1;
-}
-
-/* In English, apply uppercase per Concrete specs */
-html[lang="en"] .uppercase-en {
-  text-transform: uppercase;
-}
-
-/* ---- Utility: decorative divider ---- */
-.divider-gold {
-  height: 1px;
-  background: linear-gradient(
-    to right,
-    transparent 0%,
-    color-mix(in srgb, var(--border) 28%, transparent) 18%,
-    var(--border) 50%,
-    color-mix(in srgb, var(--border) 28%, transparent) 82%,
-    transparent 100%
-  );
-  margin: 2rem 0;
-}
-
-/* ---- Utility: fade-in animation ---- */
-@keyframes fadeIn {
-  from { opacity: 0; transform: translate3d(0, 12px, 0); }
-  to { opacity: 1; transform: none; }
-}
-.fade-in {
-  animation: fadeIn 0.6s ease both;
-}
-
-/* ---- Utility: gentle lift on hover (GPU-composited transform only) ---- */
-.hover-lift {
-  box-shadow: 0 8px 24px -8px color-mix(in srgb, #080C14 22%, transparent);
-  transition: transform 0.35s ease;
-}
-.hover-lift:hover {
-  transform: translate3d(0, -3px, 0);
 }
 
 /* ---- Scrollbar ---- */
@@ -355,27 +265,6 @@ html[lang="en"] .uppercase-en {
   outline-offset: 3px;
 }
 
-/* ---- Demo banner (aligned to Midnight Navy neutral scale) ---- */
-.demo-banner {
-  background: var(--bg-card);
-  color: var(--fg-muted);
-  border-bottom: 1px solid var(--border-subtle);
-  font-size: 0.8rem;
-  text-align: center;
-  padding: 0.4rem 1rem;
-  font-family: monospace;
-  font-variant-numeric: slashed-zero;
-  font-feature-settings: "zero" 1;
-  letter-spacing: 0.03em;
-  position: relative;
-  z-index: 1001;
-}
-
-[data-theme="light"] .demo-banner {
-  background: #080C14;
-  color: #F4F5F7;
-}
-
 /* ---- Admin badge ---- */
 .admin-badge {
   background: var(--bg-card);
@@ -390,14 +279,4 @@ html[lang="en"] .uppercase-en {
   font-weight: bold;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-}
-
-/* ---- Prefers reduced motion ---- */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
 }

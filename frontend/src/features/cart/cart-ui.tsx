@@ -1,7 +1,7 @@
 "use client";
 // Cart presentation layer: the side drawer, the "added" toast and the header badge pulse.
 // It only uses the existing cart store (cart-context.tsx) — same items, same localStorage, same checkout.
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCart, type CartItem } from "./cart-context";
@@ -17,7 +17,7 @@ interface CartUICtx {
   open: boolean;
   openCart: (trigger?: HTMLElement | null) => void;
   closeCart: () => void;
-  /** Adds to the cart, then toast + badge pulse + drawer. */
+  /** Adds to the cart, then badge pulse + drawer. */
   addAndShow: (item: CartItem, trigger?: HTMLElement | null) => void;
   pulse: number;
 }
@@ -34,12 +34,9 @@ export const useCartUI = () => useContext(Ctx);
 
 export function CartUIProvider({ children }: { children: React.ReactNode }) {
   const { addItem } = useCart();
-  const { locale } = useLang();
   const [open, setOpen] = useState(false);
   const [pulse, setPulse] = useState(0);
-  const [toast, setToast] = useState<string | null>(null);
   const [trigger, setTrigger] = useState<HTMLElement | null>(null);
-  const toastTimer = useRef<number | undefined>(undefined);
   const pathname = usePathname();
 
   // A page change closes the drawer.
@@ -58,24 +55,16 @@ export function CartUIProvider({ children }: { children: React.ReactNode }) {
     (item: CartItem, el?: HTMLElement | null) => {
       addItem(item);
       setPulse((p) => p + 1);
-      const name = locale === "ar" ? item.fabricNameAr : item.fabricNameEn;
-      const m = locale === "ar" ? `${item.meters} متر` : `${item.meters} m`;
-      setToast(locale === "ar" ? `أضفنا ${m} من «${name}» للسلة` : `Added ${m} of “${name}” to your cart`);
-      window.clearTimeout(toastTimer.current);
-      toastTimer.current = window.setTimeout(() => setToast(null), 2600);
       setTrigger(el ?? null);
-      window.setTimeout(() => setOpen(true), 120);
+      window.setTimeout(() => setOpen(true), 80);
     },
-    [addItem, locale],
+    [addItem],
   );
 
   return (
     <Ctx.Provider value={{ open, openCart, closeCart, addAndShow, pulse }}>
       {children}
       <CartDrawer open={open} onClose={closeCart} returnFocusTo={trigger} />
-      <div className={`ds-toast ds-frost${toast ? " is-on" : ""}`} role="status" aria-live="polite">
-        {toast}
-      </div>
     </Ctx.Provider>
   );
 }

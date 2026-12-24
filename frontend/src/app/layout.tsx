@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Cormorant_Garamond } from "next/font/google";
 import "./globals.css";
 import "@/styles/design-system.css";
 import { Providers } from "./providers";
@@ -9,6 +10,14 @@ import { DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE, DEFAULT_TITLE, SITE_NAME } from 
 
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+
+const cormorant = Cormorant_Garamond({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
+  variable: "--font-cormorant",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
@@ -41,7 +50,13 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const prefs = await getPreferences();
   return (
-    <html lang={prefs.locale} dir={prefs.locale === "ar" ? "rtl" : "ltr"} data-theme={prefs.theme} suppressHydrationWarning>
+    <html
+      lang={prefs.locale}
+      dir={prefs.locale === "ar" ? "rtl" : "ltr"}
+      data-theme={prefs.theme}
+      className={cormorant.variable}
+      suppressHydrationWarning
+    >
       <head>
         {/* Enables scroll-reveal styles only when JavaScript can reveal them again (no invisible content without JS). */}
         <script
@@ -59,10 +74,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           ))}
       </head>
       <body>
+        <a href="#main-content" className="ds-skip-link">
+          {prefs.locale === "ar" ? "تخطي إلى المحتوى الرئيسي" : "Skip to main content"}
+        </a>
         <StyledJsxRegistry>
         <Providers locale={prefs.locale} theme={prefs.theme} fromCookie={prefs.fromCookie}>
           <Header />
-          <main style={{ minHeight: "70svh" }}>
+          <main id="main-content" style={{ minHeight: "70svh" }}>
             {children}
           </main>
           <Footer />

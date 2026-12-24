@@ -26,7 +26,7 @@ export default function PageHeader({ label, lines, lead, image, center, children
       <h1 className="ds-page-title">
         {lines.map((line, n) => (
           <span key={n} className="line ds-enter" style={step()}>
-            {renderAccent(line, n > 0)}
+            {renderAccent(line)}
           </span>
         ))}
       </h1>
