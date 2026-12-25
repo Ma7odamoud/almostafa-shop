@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fabrics/featured": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the 3 featured fabrics for 'The Best Fabrics This Month', applying the 10-day auto-bestseller fallback when needed. */
+        get: operations["GetFeaturedFabrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fabrics/facets": {
         parameters: {
             query?: never;
@@ -276,6 +293,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/featured-fabrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get current monthly featured fabrics configuration, active showcase items, and 10-day bestseller preview. */
+        get: operations["AdminGetFeaturedFabrics"];
+        /** Manually select, order, and save the 3 featured fabrics for the current month. */
+        put: operations["AdminUpdateFeaturedFabrics"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/orders": {
         parameters: {
             query?: never;
@@ -415,6 +450,18 @@ export interface components {
             /** @default true */
             hoverSwapEnabled: boolean;
         };
+        AdminFeaturedFabricsDto: {
+            savedFabricIds: string[];
+            /** Format: date-time */
+            lastManualUpdateAt: null | string;
+            updatedThisMonth: boolean;
+            inGracePeriod: boolean;
+            /** Format: int32 */
+            gracePeriodDays: number;
+            activeSource: string;
+            activeItems: components["schemas"]["FabricSummaryDto"][];
+            bestsellerPreview: components["schemas"]["FeaturedFabricBestsellerDto"][];
+        };
         BackInStockFabricDto: {
             fabricId: string;
             nameAr: string;
@@ -515,6 +562,21 @@ export interface components {
             value: string;
             labelAr: string;
             labelEn: string;
+        };
+        FeaturedFabricBestsellerDto: {
+            fabricId: string;
+            nameAr: string;
+            nameEn: string;
+            /** Format: int32 */
+            orderCount: number;
+            /** Format: double */
+            totalMeters: number;
+            /** Format: double */
+            totalRevenue: number;
+        };
+        FeaturedFabricsDto: {
+            items: components["schemas"]["FabricSummaryDto"][];
+            source: string;
         };
         HttpValidationProblemDetails: {
             type?: null | string;
@@ -695,6 +757,9 @@ export interface components {
             hoverPhoto?: null | components["schemas"]["FabricPhotoDto"];
             hoverSwapEnabled?: null | boolean;
         };
+        UpdateFeaturedFabricsRequest: {
+            fabricIds: string[];
+        };
         UpdateOrderStatusRequest: {
             status: null | string;
         };
@@ -777,6 +842,26 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetFeaturedFabrics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeaturedFabricsDto"];
                 };
             };
         };
@@ -1381,6 +1466,95 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AdminGetFeaturedFabrics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminFeaturedFabricsDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AdminUpdateFeaturedFabrics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFeaturedFabricsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminFeaturedFabricsDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -32,4 +32,38 @@ internal sealed class OrderRepository(AppDbContext db) : IOrderRepository
             .ToListAsync(cancellationToken);
         return (items, total);
     }
+
+    public async Task<IReadOnlyList<FabricSalesRank>> GetTopSellingFabricsAsync(
+        DateTimeOffset fromInclusive,
+        DateTimeOffset toInclusive,
+        int limit,
+        CancellationToken cancellationToken)
+    {
+        if (limit <= 0) return [];
+
+        var listedIds = db.Fabrics.AsNoTracking()
+            .Where(f => f.SystemFabricId != null && f.System!.ShowOnWebsite && !f.System.IsArchived)
+            .Select(f => f.Id);
+
+        var rows = await db.Orders.AsNoTracking()
+            .Where(o => o.Status != OrderStatus.Cancelled && o.CreatedAt >= fromInclusive && o.CreatedAt <= toInclusive)
+            .SelectMany(o => o.Items)
+            .Where(i => listedIds.Contains(i.FabricId))
+            .GroupBy(i => i.FabricId)
+            .Select(g => new
+            {
+                FabricId = g.Key,
+                OrderCount = g.Count(),
+                TotalMeters = g.Sum(x => x.Meters),
+                TotalRevenue = g.Sum(x => x.Meters * x.PricePerMeter),
+            })
+            .OrderByDescending(x => x.OrderCount)
+            .ThenByDescending(x => x.TotalMeters)
+            .ThenByDescending(x => x.TotalRevenue)
+            .ThenBy(x => x.FabricId)
+            .Take(limit)
+            .ToListAsync(cancellationToken);
+
+        return [.. rows.Select(r => new FabricSalesRank(r.FabricId, r.OrderCount, r.TotalMeters, r.TotalRevenue))];
+    }
 }

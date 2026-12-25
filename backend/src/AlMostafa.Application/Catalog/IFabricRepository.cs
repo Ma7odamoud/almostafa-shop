@@ -37,6 +37,12 @@ public interface IFabricRepository
     /// <summary>Shop fabrics the owner put on the website that have no website fabric yet.</summary>
     Task<IReadOnlyList<SystemFabric>> ListListedWithoutPresentationAsync(CancellationToken cancellationToken);
 
+    /// <summary>Card-sized summaries for listed fabrics matching the given ids.</summary>
+    Task<IReadOnlyList<FabricSummaryDto>> FindListedSummariesAsync(IReadOnlyCollection<string> ids, CancellationToken cancellationToken);
+
+    /// <summary>First N listed fabrics (default order), excluding any ids already chosen.</summary>
+    Task<IReadOnlyList<FabricSummaryDto>> ListDefaultSummariesAsync(int limit, IReadOnlyCollection<string> excludeIds, CancellationToken cancellationToken);
+
     void Add(Fabric fabric);
 
     void Remove(Fabric fabric);

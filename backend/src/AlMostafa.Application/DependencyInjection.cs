@@ -16,6 +16,7 @@ public static class DependencyInjection
 
         services.AddScoped<CatalogService>();
         services.AddScoped<FabricManagementService>();
+        services.AddScoped<FeaturedFabricsService>();
         services.AddScoped<ICatalogPricing>(sp => sp.GetRequiredService<CatalogService>());
         services.AddScoped<OrderService>();
         services.AddScoped<AuthService>();

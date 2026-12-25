@@ -19,6 +19,7 @@ import {
   MoonIcon,
   ReceiptIcon,
   SlidersIcon,
+  StarIcon,
   SunIcon,
   TagIcon,
   UsersIcon,
@@ -26,6 +27,7 @@ import {
 } from "@/components/ui/Icons";
 import FabricForm from "./FabricForm";
 import BackInStockPanel from "./BackInStockPanel";
+import FeaturedFabricsPanel from "./FeaturedFabricsPanel";
 import OrderDetailDrawer, {
   ORDER_STATUS_OPTIONS,
   paymentLabel,
@@ -41,6 +43,7 @@ import {
 type Tab =
   | "overview"
   | "fabrics"
+  | "featured"
   | "categories"
   | "orders"
   | "waiting"
@@ -75,14 +78,14 @@ function exportOrdersCsv(orders: Order[]) {
   URL.revokeObjectURL(url);
 }
 
-export default function AdminDashboard({ email }: { email: string }) {
+export default function AdminDashboard({ email, initialTab = "overview" }: { email: string; initialTab?: Tab }) {
   const { locale, toggleLocale } = useLang();
   const { theme, toggleTheme } = useTheme();
   const router = useRouter();
   const isAr = locale === "ar";
   const logoSrc = theme === "light" ? "/logo-light.png" : "/logo-dark.png";
 
-  const [tab, setTab] = useState<Tab>("overview");
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [fabrics, setFabrics] = useState<AdminFabric[]>([]);
   const [fabricPage, setFabricPage] = useState({ page: 1, totalPages: 1 });
@@ -377,6 +380,7 @@ export default function AdminDashboard({ email }: { email: string }) {
   const navItems: { id: Tab; labelAr: string; labelEn: string; icon: React.ReactNode; badge?: number }[] = [
     { id: "overview", labelAr: "نظرة عامة", labelEn: "Overview", icon: <HomeIcon size={18} /> },
     { id: "fabrics", labelAr: "الأقمشة والمخزون", labelEn: "Fabrics & Inventory", icon: <CubeIcon size={18} /> },
+    { id: "featured", labelAr: "أفضل أقمشة الشهر", labelEn: "Monthly Featured", icon: <StarIcon size={18} /> },
     { id: "categories", labelAr: "التصنيفات والخصائص", labelEn: "Categories & Attributes", icon: <SlidersIcon size={18} /> },
     { id: "orders", labelAr: "الطلبات", labelEn: "Orders", icon: <ReceiptIcon size={18} />, badge: pendingOrdersCount || undefined },
     { id: "waiting", labelAr: "طلبات التنبيه", labelEn: "Back-in-Stock", icon: <BellIcon size={18} />, badge: waitingTotal || undefined },
@@ -1278,6 +1282,8 @@ export default function AdminDashboard({ email }: { email: string }) {
                 )}
               </section>
             </>
+          ) : tab === "featured" ? (
+            <FeaturedFabricsPanel fabrics={fabrics} onError={handleError} />
           ) : tab === "waiting" ? (
             <BackInStockPanel onError={handleError} onCountChange={setWaitingTotal} />
           ) : tab === "categories" ? (

@@ -62,6 +62,11 @@ internal static class CatalogEndpoints
             .WithSummary("Visible fabrics most like this one (same garment category, then material, colour, pattern).")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        group.MapGet("/featured", async Task<Ok<FeaturedFabricsDto>> (FeaturedFabricsService featured, CancellationToken ct) =>
+                TypedResults.Ok(await featured.GetPublicAsync(ct)))
+            .WithName("GetFeaturedFabrics")
+            .WithSummary("Get the 3 featured fabrics for 'The Best Fabrics This Month', applying the 10-day auto-bestseller fallback when needed.");
+
         group.MapGet("/facets", async Task<Ok<FabricFacetsDto>> (CatalogService catalog, CancellationToken ct) =>
                 TypedResults.Ok(await catalog.GetFacetsAsync(ct)))
             .WithName("GetFabricFacets")

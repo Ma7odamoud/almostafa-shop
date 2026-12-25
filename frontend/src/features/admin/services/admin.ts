@@ -8,12 +8,20 @@ export type SystemFabric = components["schemas"]["SystemFabricDto"];
 export type UpdateFabricDisplayRequest = components["schemas"]["UpdateFabricDisplayRequest"];
 export type BackInStockFabric = components["schemas"]["BackInStockFabricDto"];
 export type NotificationSettings = components["schemas"]["NotificationSettingsDto"];
+export type AdminFeaturedFabrics = components["schemas"]["AdminFeaturedFabricsDto"];
+export type FeaturedFabricBestseller = components["schemas"]["FeaturedFabricBestsellerDto"];
 
 const base = "/api/v1/admin";
 
 export const adminService = {
   listFabrics: (page = 1, pageSize = 100) =>
     apiRequest<PagedResult<AdminFabric>>(`${base}/fabrics`, { query: { page, pageSize } }),
+
+  getFeaturedFabrics: () =>
+    apiRequest<AdminFeaturedFabrics>(`${base}/featured-fabrics`),
+
+  updateFeaturedFabrics: (fabricIds: string[]) =>
+    apiRequest<AdminFeaturedFabrics>(`${base}/featured-fabrics`, { method: "PUT", body: { fabricIds } }),
 
   updateDisplay: (id: string, fabric: UpdateFabricDisplayRequest) =>
     apiRequest<AdminFabric>(`${base}/fabrics/${encodeURIComponent(id)}/display`, { method: "PUT", body: fabric }),

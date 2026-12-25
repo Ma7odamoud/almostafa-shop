@@ -47,7 +47,7 @@ export const HOME_COPY = {
     en: "House of Al-Mostafa for fine menswear fabrics and bespoke tailoring, classic *craftsmanship* in the heart of Cairo. We source only the finest fabrics from trusted suppliers. Expert tailoring crafted to your exact *measurements*. We guide you from fabric selection to final fitting.",
   } as L<string>,
   categories: {
-    title: { ar: ["تصفح أقمشتنا", "حسب *القطعة*"], en: ["Browse our fabrics", "by *garment*"] } as L<string[]>,
+    title: { ar: "تصفح أقمشتنا", en: "Browse Our Fabrics" } as L<string>,
     explore: { ar: "استكشف أقمشة", en: "Explore" } as L<string>,
     shop: { ar: "استعرض الأقمشة", en: "Explore Fabrics" } as L<string>,
     items: [

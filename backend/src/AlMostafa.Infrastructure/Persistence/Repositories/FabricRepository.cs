@@ -86,6 +86,27 @@ internal sealed class FabricRepository(AppDbContext db) : IFabricRepository
             .Take(200)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<FabricSummaryDto>> FindListedSummariesAsync(
+        IReadOnlyCollection<string> ids, CancellationToken cancellationToken)
+    {
+        if (ids.Count == 0) return [];
+        var query = Listed(db.Fabrics.AsNoTracking()).Where(f => ids.Contains(f.Id));
+        var rows = await ToSummaryRows(query).ToListAsync(cancellationToken);
+        return [.. rows.Select(r => r.ToDto())];
+    }
+
+    public async Task<IReadOnlyList<FabricSummaryDto>> ListDefaultSummariesAsync(
+        int limit, IReadOnlyCollection<string> excludeIds, CancellationToken cancellationToken)
+    {
+        if (limit <= 0) return [];
+        var query = Listed(db.Fabrics.AsNoTracking());
+        if (excludeIds.Count > 0)
+            query = query.Where(f => !excludeIds.Contains(f.Id));
+        var rows = await ToSummaryRows(query.OrderBy(f => f.CreatedAt).ThenBy(f => f.Id).Take(limit))
+            .ToListAsync(cancellationToken);
+        return [.. rows.Select(r => r.ToDto())];
+    }
+
     /// <summary>On the website: linked to a shop fabric the owner shows, which is not archived.</summary>
     private static IQueryable<Fabric> Listed(IQueryable<Fabric> query) =>
         query.Where(f => f.SystemFabricId != null && f.System!.ShowOnWebsite && !f.System.IsArchived);

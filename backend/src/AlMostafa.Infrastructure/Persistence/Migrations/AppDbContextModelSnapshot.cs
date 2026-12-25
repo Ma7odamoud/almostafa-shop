@@ -272,6 +272,41 @@ namespace AlMostafa.Infrastructure.Persistence.Migrations
                     b.ToTable("fabrics", "web");
                 });
 
+            modelBuilder.Entity("AlMostafa.Domain.Catalog.FeaturedFabricsSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("LastManualUpdateAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("last_manual_update_at");
+
+                    b.Property<string>("Slot1FabricId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("slot1fabric_id");
+
+                    b.Property<string>("Slot2FabricId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("slot2fabric_id");
+
+                    b.Property<string>("Slot3FabricId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("slot3fabric_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_featured_fabrics_settings");
+
+                    b.ToTable("featured_fabrics_settings", "web");
+                });
+
             modelBuilder.Entity("AlMostafa.Domain.Catalog.SystemFabric", b =>
                 {
                     b.Property<int>("Id")

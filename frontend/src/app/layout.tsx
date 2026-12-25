@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond } from "next/font/google";
+import { Montserrat } from "next/font/google";
 import "./globals.css";
 import "@/styles/design-system.css";
 import { Providers } from "./providers";
@@ -11,11 +11,10 @@ import { DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE, DEFAULT_TITLE, SITE_NAME } from 
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 
-const cormorant = Cormorant_Garamond({
+const montserrat = Montserrat({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  style: ["normal", "italic"],
-  variable: "--font-cormorant",
+  weight: ["300", "400", "500", "600", "700"],
+  variable: "--font-montserrat",
   display: "swap",
 });
 
@@ -54,7 +53,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       lang={prefs.locale}
       dir={prefs.locale === "ar" ? "rtl" : "ltr"}
       data-theme={prefs.theme}
-      className={cormorant.variable}
+      className={montserrat.variable}
       suppressHydrationWarning
     >
       <head>

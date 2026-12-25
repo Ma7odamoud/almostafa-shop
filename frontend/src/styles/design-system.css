@@ -9,7 +9,7 @@
 :root {
   /* ── Colour roles (aliases of the existing palette) ── */
   --ink: #080C14;                 /* existing: dark bg / light fg */
-  --paper: #F4F5F7;               /* existing: dark fg / light bg */
+  --paper: #f4efe7;               /* Kiton warm ivory: dark fg / light bg */
   --surface: var(--bg);
   --surface-raised: var(--bg-card);
   --text-strong: var(--fg);
@@ -68,17 +68,19 @@
   --card-gap: clamp(16px, 1.6vw, 20px);
   --card-pad: clamp(20px, 2vw, 24px);
 
-  /* ── Type (Tajawal 400 / 500 / 700 — three weights) ── */
+  /* ── Type (Richard James / Montserrat + Tajawal Arabic) ── */
+  --w-light: 300;
   --w-regular: 400;
   --w-medium: 500;
+  --w-semibold: 600;
   --w-bold: 700;
-  --t-hero: clamp(34px, 24px + 3.6vw, 68px);
-  --t-section: clamp(24px, 19px + 1.9vw, 40px);
-  --t-card: clamp(17px, 16px + 0.25vw, 19px);
-  --t-body: clamp(15px, 14.5px + 0.15vw, 16px);
-  --t-label: 12px;
-  --t-stat: clamp(40px, 30px + 2.8vw, 64px);
-  --t-price: clamp(15px, 14.5px + 0.15vw, 16px);
+  --t-hero: clamp(32px, 22px + 3.2vw, 62px);
+  --t-section: clamp(22px, 18px + 1.6vw, 36px);
+  --t-card: clamp(16px, 15px + 0.25vw, 18px);
+  --t-body: clamp(14.5px, 14px + 0.15vw, 15.5px);
+  --t-label: 11.5px;
+  --t-stat: clamp(38px, 28px + 2.6vw, 60px);
+  --t-price: clamp(14.5px, 14px + 0.15vw, 15.5px);
 
   /* ── Navigation ── */
   --nav-h: 56px;
@@ -99,7 +101,7 @@
 
 [data-theme="light"] {
   --footer-bg: #080C14;          /* existing light-theme ink */
-  --footer-fg: #F4F5F7;          /* existing light-theme paper */
+  --footer-fg: #f4efe7;          /* Kiton warm ivory paper */
   --footer-muted: #B8C0CC;       /* existing light-theme border */
   --footer-hairline: color-mix(in srgb, #B8C0CC 28%, transparent);
   --shadow-float: 0 18px 50px -18px color-mix(in srgb, var(--ink) 28%, transparent);
@@ -155,14 +157,19 @@ blockquote {
 .ds-section-tight { padding-block: calc(var(--section-y) * 0.6); }
 
 /* ==========================================================
-   TYPOGRAPHY
+   TYPOGRAPHY (Richard James / Montserrat + Tajawal Arabic)
    ========================================================== */
 .ds-hero-title {
   font-size: var(--t-hero);
-  line-height: 1.06;
+  line-height: 1.08;
   font-weight: var(--w-regular);
   color: var(--paper);
-  letter-spacing: -0.01em;
+  letter-spacing: normal;
+}
+html[lang="en"] .ds-hero-title {
+  font-weight: var(--w-light);
+  letter-spacing: 0.04em;
+  line-height: 1.12;
 }
 .ds-hero-title .line { display: block; }
 
@@ -171,7 +178,13 @@ blockquote {
   line-height: 1.2;
   font-weight: var(--w-regular);
   color: var(--text-strong);
-  letter-spacing: -0.005em;
+  letter-spacing: normal;
+}
+html[lang="en"] .ds-section-title {
+  font-weight: var(--w-regular);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.24;
 }
 .ds-section-title .line { display: block; }
 
@@ -181,33 +194,48 @@ blockquote {
   font-weight: var(--w-medium);
   color: var(--text-strong);
 }
+html[lang="en"] .ds-card-title {
+  font-size: 13.5px;
+  font-weight: var(--w-medium);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.4;
+}
 .ds-body {
   font-size: var(--t-body);
-  line-height: 1.6;
+  line-height: 1.65;
   font-weight: var(--w-regular);
   color: var(--text);
 }
 .ds-label {
   font-size: var(--t-label);
-  line-height: 1.3;
+  line-height: 1.35;
   font-weight: var(--w-medium);
-  letter-spacing: 0.02em;
+  letter-spacing: normal;
 }
-html[lang="en"] .ds-label { letter-spacing: 0.08em; text-transform: uppercase; }
+html[lang="en"] .ds-label {
+  font-size: 11px;
+  font-weight: var(--w-medium);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
 .ds-price {
+  font-family: var(--font-num);
   font-size: var(--t-price);
   font-weight: var(--w-medium);
   color: var(--price);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: 0.04em;
 }
 .ds-stat {
+  font-family: var(--font-num);
   font-size: var(--t-stat);
   line-height: 1;
-  font-weight: var(--w-regular);
-  font-variant-numeric: tabular-nums;
+  font-weight: var(--w-light);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
-/* The accent word: Arabic = same face, bold + accent colour (no italics). English = display serif italic. */
+/* The accent word: Arabic = Tajawal bold + accent colour. English = Montserrat semibold (Savile Row clean sans). */
 .accent-word {
   font-weight: var(--w-bold);
   color: var(--accent-word);
@@ -215,8 +243,8 @@ html[lang="en"] .ds-label { letter-spacing: 0.08em; text-transform: uppercase; }
 }
 html[lang="en"] .accent-word {
   font-family: var(--font-en);
-  font-style: italic;
-  font-weight: var(--w-medium);
+  font-style: normal;
+  font-weight: var(--w-semibold);
 }
 /* On photos the accent is the existing warm beige (#D6D0BC) in both themes, readable over the dark scrim. */
 .on-image .accent-word { color: #D6D0BC; }
@@ -235,7 +263,7 @@ html[lang="en"] .accent-word {
   border-radius: var(--r-pill);
   border: 1px solid transparent;
   font-family: inherit;
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: var(--w-medium);
   line-height: 1;
   cursor: pointer;
@@ -245,9 +273,16 @@ html[lang="en"] .accent-word {
     transform var(--d-hover) var(--ease-out);
   -webkit-tap-highlight-color: transparent;
 }
+html[lang="en"] .ds-btn {
+  font-size: 12px;
+  font-weight: var(--w-medium);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
 .ds-btn:active { transform: scale(0.97); }
 .ds-btn svg { flex-shrink: 0; }
-.ds-btn--sm { min-height: 44px; padding: 0 16px; font-size: 14px; }
+.ds-btn--sm { min-height: 44px; padding: 0 16px; font-size: 13.5px; }
+html[lang="en"] .ds-btn--sm { font-size: 11px; letter-spacing: 0.12em; }
 @media (min-width: 768px) { .ds-btn--sm { min-height: 40px; } }
 
 /* Dark element: the action */

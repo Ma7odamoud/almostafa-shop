@@ -332,6 +332,12 @@ export default function Header() {
           transition: text-decoration-color var(--d-hover) var(--ease-in-out);
         }
         .site-nav__link:hover, .site-nav__link[aria-current="page"] { color: inherit; text-decoration-color: currentColor; }
+        html[lang="en"] .site-nav__link {
+          font-size: 11.5px;
+          font-weight: var(--w-medium);
+          letter-spacing: 0.14em;
+          text-transform: uppercase;
+        }
         .site-nav__search-pill { display: none; }
         .site-nav__desktop-only { display: none !important; }
         .site-nav__cart { position: relative; }

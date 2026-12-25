@@ -1,13 +1,13 @@
 "use client";
 // Home page — scroll order:
-// 1 nav (layout) · 2 hero · 3 fabrics carousel (+ cart drawer) · 4 story · 5 categories · 6 featured fabric
-// 7 captioned strip · 8 rating & reviews · 9 message (tailoring booking) · 10 footer (layout)
+// 1 nav (layout) · 2 hero · 3 fabrics carousel (+ cart drawer) · 4 story · 5 categories (expanding / sticky)
+// 6 monthly best fabrics (3-col showcase) · 7 captioned strip · 8 rating & reviews · 9 message (tailoring booking)
+// 10 storefront & map 50/50 split · 11 footer (layout)
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useLang } from "@/lib/preferences/preferences";
 import { t } from "@/lib/i18n";
-import { formatPrice } from "@/lib/format";
 import type { FabricSummary } from "@/features/catalog/types";
 import ProductCard from "@/features/catalog/components/ProductCard";
 import Carousel from "@/components/ui/Carousel";
@@ -15,9 +15,13 @@ import CountUp from "@/components/motion/CountUp";
 import { SectionTitle, WordReveal, renderAccent } from "@/components/ui/Accent";
 import { CaretLeftIcon, CaretRightIcon } from "@/components/ui/Icons";
 import { HOME_COPY as C, HOME_IMAGES as IMG, REVIEWS } from "../home-content";
+import CategoriesShowcase from "./CategoriesShowcase";
+import MonthlyBestFabrics from "./MonthlyBestFabrics";
+import StoreLocationSplit from "./StoreLocationSplit";
 
 interface Props {
   initialFabrics: FabricSummary[];
+  featuredFabrics: FabricSummary[];
   fabricCount: number;
   heroSrc: string;
   showroomSrc: string | null;
@@ -27,12 +31,12 @@ function Arrow({ rtl, size = 14 }: { rtl: boolean; size?: number }) {
   return rtl ? <CaretLeftIcon size={size} /> : <CaretRightIcon size={size} />;
 }
 
-export default function HomePage({ initialFabrics, fabricCount, heroSrc, showroomSrc }: Props) {
+export default function HomePage({ initialFabrics, featuredFabrics, fabricCount, heroSrc, showroomSrc }: Props) {
   const { locale } = useLang();
   const isAr = locale === "ar";
   const fabrics = initialFabrics;
   const [heroReady, setHeroReady] = useState(false);
-  const featured = fabrics.find((f) => f.photos[0] && !f.photos[0].src.endsWith(".svg")) ?? fabrics[0];
+  const monthlyFabrics = featuredFabrics.length > 0 ? featuredFabrics : fabrics.slice(0, 3);
 
   return (
     <div className="home">
@@ -115,92 +119,11 @@ export default function HomePage({ initialFabrics, fabricCount, heroSrc, showroo
         </div>
       </section>
 
-      {/* ───────────── 5. CATEGORIES ───────────── */}
-      <section className="ds-section" aria-labelledby="cats-title">
-        <div className="ds-container">
-          <div className="ds-section-head">
-            <SectionTitle id="cats-title" lines={C.categories.title[locale]} />
-          </div>
-          <div className="ds-track ds-track--cats" data-stagger="">
-            {C.categories.items.map((cat) => (
-              <Link
-                key={cat.key}
-                href={`/fabrics?category=${cat.key}`}
-                className="cat-card ds-media ds-ratio-3-4 ds-zoom on-image"
-                data-reveal="card"
-              >
-                <Image src={IMG.categories[cat.key]} alt="" fill sizes="(max-width: 1024px) 62vw, 300px" />
-                <span className="cat-card__scrim" aria-hidden="true" />
-                <span className="cat-card__content">
-                  <span className="cat-card__explore">{C.categories.explore[locale]}</span>
-                  <span className="cat-card__name accent-word">{cat[locale]}</span>
-                  <span className="ds-btn ds-btn--paper ds-btn--sm cat-card__btn">
-                    {C.categories.shop[locale]}
-                    <Arrow rtl={isAr} size={12} />
-                  </span>
-                </span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* ───────────── 5. CATEGORIES (Expanding Panels / Sticky Stack) ───────────── */}
+      <CategoriesShowcase locale={locale} />
 
-      {/* ───────────── 6. FEATURED FABRIC ───────────── */}
-      <section className="ds-section-tight" aria-labelledby="featured-title">
-        <div className="ds-container">
-          <div className="featured" data-reveal="">
-            <div className="featured__media ds-media ds-media--panel">
-              {featured && featured.photos[0] && !featured.photos[0].src.endsWith(".svg") ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={featured.photos[0].src} alt="" width={1000} height={1000} loading="lazy" decoding="async" />
-              ) : (
-                <Image src={IMG.featured} alt="" fill sizes="(max-width: 1024px) 100vw, 640px" style={{ objectFit: "cover", objectPosition: "center 30%" }} />
-              )}
-            </div>
-            <div className="featured__copy">
-              <span className="ds-badge ds-badge--frost" style={{ alignSelf: "flex-start" }}>
-                {C.featured.label[locale]}
-              </span>
-              {featured ? (
-                <>
-                  <SectionTitle
-                    id="featured-title"
-                    lines={[
-                      isAr ? featured.nameAr : featured.nameEn,
-                      isAr ? `قماش *${featured.categoryLabel.ar}*` : `*${featured.categoryLabel.en}* fabric`,
-                    ]}
-                  />
-                  <p className="ds-body">
-                    {[
-                      isAr ? featured.materialLabel.ar : featured.materialLabel.en,
-                      isAr ? featured.patternLabel.ar : featured.patternLabel.en,
-                      isAr ? featured.colorLabel.ar : featured.colorLabel.en,
-                    ].join(" · ")}
-                  </p>
-                  <p className="ds-price">
-                    {featured.pricePerMeter > 0
-                      ? `${formatPrice(featured.pricePerMeter, locale)} / ${isAr ? "متر" : "m"}`
-                      : t(locale, "demoPrice")}
-                  </p>
-                  <Link href={`/fabrics/${featured.id}`} className="ds-btn ds-btn--action" style={{ alignSelf: "flex-start" }}>
-                    {C.featured.cta[locale]}
-                    <Arrow rtl={isAr} />
-                  </Link>
-                </>
-              ) : (
-                <>
-                  <SectionTitle id="featured-title" lines={C.featured.fallbackTitle[locale]} />
-                  <p className="ds-body">{C.featured.fallbackText[locale]}</p>
-                  <Link href="/bespoke" className="ds-btn ds-btn--action" style={{ alignSelf: "flex-start" }}>
-                    {C.featured.fallbackCta[locale]}
-                    <Arrow rtl={isAr} />
-                  </Link>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* ───────────── 6. THE BEST FABRICS THIS MONTH (3-Fabric Showcase) ───────────── */}
+      <MonthlyBestFabrics locale={locale} fabrics={monthlyFabrics} />
 
       {/* ───────────── 7. CAPTIONED STRIP ───────────── */}
       <ImageStrip rtl={isAr} captions={C.strip[locale]} showroomSrc={showroomSrc} />
@@ -229,6 +152,9 @@ export default function HomePage({ initialFabrics, fabricCount, heroSrc, showroo
           </div>
         </div>
       </section>
+
+      {/* ───────────── 10. STOREFRONT & LOCATION MAP 50/50 SPLIT ───────────── */}
+      <StoreLocationSplit locale={locale} showroomSrc={showroomSrc} />
 
       <style jsx global>{`
         /* ── Hero ── */
@@ -348,52 +274,6 @@ export default function HomePage({ initialFabrics, fabricCount, heroSrc, showroo
         }
         @media (min-width: 1100px) {
           .story { aspect-ratio: 21 / 9; }
-        }
-
-        /* ── Categories ── */
-        .ds-track--cats > * { width: calc((100% - var(--card-gap)) / 1.6); }
-        @media (min-width: 640px) { .ds-track--cats > * { width: calc((100% - 2 * var(--card-gap)) / 2.6); } }
-        @media (min-width: 1024px) {
-          .ds-track--cats { overflow: visible; margin-inline: 0; padding-inline: 0; }
-          .ds-track--cats > * { width: auto; flex: 1 1 0; }
-        }
-        .cat-card { display: block; color: var(--paper); }
-        .cat-card:hover { color: var(--paper); }
-        .cat-card__scrim {
-          position: absolute;
-          inset: 0;
-          background: linear-gradient(
-            to top,
-            color-mix(in srgb, var(--ink) 90%, transparent) 0%,
-            color-mix(in srgb, var(--ink) 74%, transparent) 24%,
-            color-mix(in srgb, var(--ink) 44%, transparent) 46%,
-            color-mix(in srgb, var(--ink) 18%, transparent) 64%,
-            transparent 78%
-          );
-        }
-        .cat-card__content {
-          position: absolute;
-          inset-inline: 0;
-          bottom: 0;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 4px;
-          padding: 20px 16px 24px;
-          text-align: center;
-        }
-        .cat-card__explore { font-size: 15px; color: color-mix(in srgb, var(--paper) 88%, transparent); }
-        .cat-card__name { font-size: clamp(22px, 18px + 0.8vw, 28px); line-height: 1.15; margin-bottom: 12px; }
-        .cat-card__btn { min-height: 36px !important; padding: 0 16px; font-size: 13px; }
-
-        /* ── Featured ── */
-        .featured { display: grid; gap: 24px; align-items: center; }
-        .featured__media { aspect-ratio: 4 / 5; }
-        .featured__copy { display: flex; flex-direction: column; gap: 16px; }
-        @media (min-width: 900px) {
-          .featured { grid-template-columns: 1fr 1fr; gap: clamp(40px, 6vw, 96px); }
-          .featured__media { aspect-ratio: 1 / 1; }
-          .featured__copy { gap: 20px; }
         }
 
         /* ── Message ── */

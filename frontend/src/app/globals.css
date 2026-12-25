@@ -6,7 +6,7 @@
 
 @import "tailwindcss";
 
-/* ── TAJAWAL FONTS (Self-hosted woff2) ─────────────────── */
+/* ── TAJAWAL FONTS (Self-hosted woff2 — Arabic script only; Latin & digits use Montserrat) ── */
 @font-face {
   font-family: 'Tajawal';
   font-style: normal;
@@ -14,14 +14,6 @@
   font-display: swap;
   src: url('/fonts/tajawal/Tajawal-Regular-Arabic.woff2') format('woff2');
   unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
-}
-@font-face {
-  font-family: 'Tajawal';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url('/fonts/tajawal/Tajawal-Regular-Latin.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
   font-family: 'Tajawal';
@@ -34,41 +26,24 @@
 @font-face {
   font-family: 'Tajawal';
   font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url('/fonts/tajawal/Tajawal-Medium-Latin.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: 'Tajawal';
-  font-style: normal;
   font-weight: 700;
   font-display: swap;
   src: url('/fonts/tajawal/Tajawal-Bold-Arabic.woff2') format('woff2');
   unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
 }
-@font-face {
-  font-family: 'Tajawal';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url('/fonts/tajawal/Tajawal-Bold-Latin.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
 
-/* ── APERCU FONTS (Unresolved dependency: place licensed woff2 files in /public/fonts/apercu/) ── */
 /* ==========================================================
    THEME PALETTE VARIABLES
    ========================================================== */
 :root {
   color-scheme: dark;
-  /* ── DEFAULT THEME: DARK MODE (Blue-Black / Deep Midnight Navy) ── */
+  /* ── DEFAULT THEME: DARK MODE (Blue-Black / Deep Midnight Navy — UNCHANGED) ── */
   /* Page background: #080C14 */
   --bg:          #080C14;
   /* Cards and raised surfaces: #101724 */
   --bg-card:     #101724;
-  /* Headings and main text: #F4F5F7 (same crisp white as Light Theme) */
-  --fg:          #F4F5F7;
+  /* Headings and main text: #f4efe7 (Kiton warm ivory) */
+  --fg:          #f4efe7;
   /* Secondary text: #D6D0BC */
   --fg-muted:    #D6D0BC;
   --fg-body:     #D6D0BC;
@@ -77,23 +52,23 @@
   --border-subtle: rgba(161, 153, 132, 0.32);
   --ornament:    #A19984;
 
-  /* Primary button background: #F4F5F7 (same crisp white as Light Theme) */
-  --btn-bg:      #F4F5F7;
+  /* Primary button background: #f4efe7 */
+  --btn-bg:      #f4efe7;
   /* Primary button label: #080C14 */
   --btn-fg:      #080C14;
-  --btn-hover-bg:#FFFFFF;
+  --btn-hover-bg:#faf6f0;
 
   /* Prices and small section labels: #D6D0BC */
   --price:       #D6D0BC;
   --label-small: #D6D0BC;
   --accent:      #D6D0BC;
-  --accent-hover:#EFEEEC;
+  --accent-hover:#f4efe7;
 
   /* Controls & Focus */
   --focus-ring:  #D6D0BC;
   --input-bg:    #101724;
   --input-border:#A19984;
-  --input-fg:    #EFEEEC;
+  --input-fg:    #f4efe7;
 
   /* Status colors (preserved) */
   --color-error:   #e55353;
@@ -108,17 +83,20 @@
   --radius-lg: 14px;
 
   /* ── FONT FAMILIES ─────────────────────────────────────── */
-  --font-ar: 'Tajawal', sans-serif;
-  --font-en: var(--font-cormorant), 'Tajawal', Georgia, serif;
+  /* Montserrat leads both stacks so English copy and ALL Western digits (0-9) render in Montserrat;
+     Tajawal is scoped strictly to Arabic unicode ranges so Arabic copy renders cleanly in Tajawal. */
+  --font-num: var(--font-montserrat), 'Montserrat', sans-serif;
+  --font-ar: var(--font-montserrat), 'Montserrat', 'Tajawal', sans-serif;
+  --font-en: var(--font-montserrat), 'Montserrat', 'Tajawal', sans-serif;
 }
 
-/* ── LIGHT MODE PALETTE (Matched to Blue-Black) ── */
+/* ── LIGHT MODE PALETTE (Kiton Primary #f4efe7 + Blue-Black Ink) ── */
 [data-theme="light"] {
   color-scheme: light;
-  /* Page background: #F4F5F7 */
-  --bg:          #F4F5F7;
-  /* Cards and raised surfaces: #FAFBFD */
-  --bg-card:     #FAFBFD;
+  /* Page background: #f4efe7 (rgb(244, 239, 231)) */
+  --bg:          #f4efe7;
+  /* Cards and raised surfaces: warm light tint harmonized with #f4efe7 */
+  --bg-card:     #f9f6f0;
   /* Headings and main text: #080C14 (Blue-Black) */
   --fg:          #080C14;
   /* Secondary text: #4A5568 */
@@ -131,8 +109,8 @@
 
   /* Primary button background: #080C14 */
   --btn-bg:      #080C14;
-  /* Primary button label: #F4F5F7 */
-  --btn-fg:      #F4F5F7;
+  /* Primary button label: #f4efe7 */
+  --btn-fg:      #f4efe7;
   --btn-hover-bg:#162033;
 
   /* Prices and small section labels: #080C14 */
@@ -143,7 +121,7 @@
 
   /* Controls & Focus */
   --focus-ring:  #080C14;
-  --input-bg:    #FAFBFD;
+  --input-bg:    #f9f6f0;
   --input-border:#B8C0CC;
   --input-fg:    #080C14;
 
@@ -197,9 +175,11 @@ html[lang="en"] {
 
 html[lang="en"] body {
   font-family: var(--font-en);
+  font-weight: 400;
+  letter-spacing: 0.015em;
 }
 
-/* Arabic text inside English page uses Tajawal */
+/* Arabic text inside English page uses Tajawal for Arabic script & Montserrat for digits */
 :lang(ar), [lang="ar"] {
   font-family: var(--font-ar);
 }

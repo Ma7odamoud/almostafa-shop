@@ -151,6 +151,27 @@
         }
       }
     },
+    "/api/v1/fabrics/featured": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Get the 3 featured fabrics for 'The Best Fabrics This Month', applying the 10-day auto-bestseller fallback when needed.",
+        "operationId": "GetFeaturedFabrics",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeaturedFabricsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/fabrics/facets": {
       "get": {
         "tags": [
@@ -942,6 +963,106 @@
         }
       }
     },
+    "/api/v1/admin/featured-fabrics": {
+      "get": {
+        "tags": [
+          "Admin: Catalog"
+        ],
+        "summary": "Get current monthly featured fabrics configuration, active showcase items, and 10-day bestseller preview.",
+        "operationId": "AdminGetFeaturedFabrics",
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminFeaturedFabricsDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin: Catalog"
+        ],
+        "summary": "Manually select, order, and save the 3 featured fabrics for the current month.",
+        "operationId": "AdminUpdateFeaturedFabrics",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFeaturedFabricsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminFeaturedFabricsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/orders": {
       "get": {
         "tags": [
@@ -1506,6 +1627,59 @@
           }
         }
       },
+      "AdminFeaturedFabricsDto": {
+        "required": [
+          "savedFabricIds",
+          "lastManualUpdateAt",
+          "updatedThisMonth",
+          "inGracePeriod",
+          "gracePeriodDays",
+          "activeSource",
+          "activeItems",
+          "bestsellerPreview"
+        ],
+        "type": "object",
+        "properties": {
+          "savedFabricIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "lastManualUpdateAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "updatedThisMonth": {
+            "type": "boolean"
+          },
+          "inGracePeriod": {
+            "type": "boolean"
+          },
+          "gracePeriodDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "activeSource": {
+            "type": "string"
+          },
+          "activeItems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricSummaryDto"
+            }
+          },
+          "bestsellerPreview": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeaturedFabricBestsellerDto"
+            }
+          }
+        }
+      },
       "BackInStockFabricDto": {
         "required": [
           "fabricId",
@@ -1940,6 +2114,58 @@
             "type": "string"
           },
           "labelEn": {
+            "type": "string"
+          }
+        }
+      },
+      "FeaturedFabricBestsellerDto": {
+        "required": [
+          "fabricId",
+          "nameAr",
+          "nameEn",
+          "orderCount",
+          "totalMeters",
+          "totalRevenue"
+        ],
+        "type": "object",
+        "properties": {
+          "fabricId": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "orderCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalMeters": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalRevenue": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "FeaturedFabricsDto": {
+        "required": [
+          "items",
+          "source"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FabricSummaryDto"
+            }
+          },
+          "source": {
             "type": "string"
           }
         }
@@ -2706,6 +2932,20 @@
               "null",
               "boolean"
             ]
+          }
+        }
+      },
+      "UpdateFeaturedFabricsRequest": {
+        "required": [
+          "fabricIds"
+        ],
+        "type": "object",
+        "properties": {
+          "fabricIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

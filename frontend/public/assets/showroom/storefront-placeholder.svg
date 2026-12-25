@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900" role="img" aria-label="Al-Mostafa Storefront Placeholder">
+  <defs>
+    <linearGradient id="facadeBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0D1524" />
+      <stop offset="100%" stop-color="#080C14" />
+    </linearGradient>
+    <linearGradient id="windowGlow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F4EFE7" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#D6D0BC" stop-opacity="0.06" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="900" fill="url(#facadeBg)" />
+
+  <!-- Architectural facade columns & cornice -->
+  <g stroke="#A19984" stroke-opacity="0.35" fill="none">
+    <line x1="80" y1="140" x2="1120" y2="140" stroke-width="2" />
+    <line x1="80" y1="158" x2="1120" y2="158" stroke-width="1" />
+    <line x1="80" y1="770" x2="1120" y2="770" stroke-width="2" />
+    <rect x="110" y="180" width="980" height="590" stroke-width="1.5" />
+  </g>
+
+  <!-- Left boutique display window -->
+  <rect x="150" y="290" width="270" height="440" fill="url(#windowGlow)" stroke="#A19984" stroke-opacity="0.5" stroke-width="1.5" />
+  <!-- Fabric bolts inside left window -->
+  <g stroke="#F4EFE7" stroke-opacity="0.35" fill="none" stroke-width="1.5">
+    <rect x="195" y="420" width="38" height="240" rx="6" />
+    <rect x="248" y="395" width="38" height="265" rx="6" />
+    <rect x="301" y="435" width="38" height="225" rx="6" />
+    <rect x="354" y="410" width="38" height="250" rx="6" />
+  </g>
+
+  <!-- Center arched doorway -->
+  <path d="M470 770 L470 360 A130 130 0 0 1 730 360 L730 770 Z" fill="url(#windowGlow)" stroke="#D6D0BC" stroke-opacity="0.65" stroke-width="2" />
+  <line x1="600" y1="230" x2="600" y2="770" stroke="#A19984" stroke-opacity="0.45" stroke-width="1.5" />
+  <circle cx="578" cy="560" r="5" fill="#D6D0BC" fill-opacity="0.7" />
+  <circle cx="622" cy="560" r="5" fill="#D6D0BC" fill-opacity="0.7" />
+
+  <!-- Right boutique display window -->
+  <rect x="780" y="290" width="270" height="440" fill="url(#windowGlow)" stroke="#A19984" stroke-opacity="0.5" stroke-width="1.5" />
+  <!-- Tailoring silhouette inside right window -->
+  <g stroke="#F4EFE7" stroke-opacity="0.38" fill="none" stroke-width="1.8">
+    <path d="M915 390 Q915 425 868 455 L855 660 L975 660 L962 455 Q915 425 915 390 Z" />
+    <line x1="915" y1="425" x2="915" y2="660" stroke-dasharray="5 5" />
+  </g>
+
+  <!-- Fascia brand plaque -->
+  <text x="600" y="205" text-anchor="middle" fill="#F4EFE7" font-family="Montserrat, sans-serif" font-size="24" letter-spacing="10" font-weight="500">AL-MOSTAFA</text>
+
+  <!-- Subtle placeholder label at bottom -->
+  <rect x="390" y="805" width="420" height="42" rx="21" fill="#F4EFE7" fill-opacity="0.1" stroke="#F4EFE7" stroke-opacity="0.3" />
+  <text x="600" y="831" text-anchor="middle" fill="#F4EFE7" fill-opacity="0.82" font-family="Montserrat, sans-serif" font-size="12" letter-spacing="3" font-weight="500">STOREFRONT PHOTO PLACEHOLDER</text>
+</svg>

@@ -18,13 +18,26 @@ export default async function Page() {
   const showroomSrc = photoOr("/assets/showroom/showroom.jpg", null);
 
   let fabrics: FabricSummary[] = [];
+  let featuredFabrics: FabricSummary[] = [];
   let fabricCount = 0;
   try {
-    const page = await catalogService.list({ pageSize: 8 });
+    const [page, featured] = await Promise.all([
+      catalogService.list({ pageSize: 8 }),
+      catalogService.featured().catch(() => null),
+    ]);
     fabrics = page.items;
     fabricCount = page.totalCount;
+    featuredFabrics = featured?.items?.length ? featured.items : page.items.slice(0, 3);
   } catch {
     // The page still renders (without the fabric row and the count) if the API is briefly unavailable.
   }
-  return <HomePage initialFabrics={fabrics} fabricCount={fabricCount} heroSrc={heroSrc} showroomSrc={showroomSrc} />;
+  return (
+    <HomePage
+      initialFabrics={fabrics}
+      featuredFabrics={featuredFabrics}
+      fabricCount={fabricCount}
+      heroSrc={heroSrc}
+      showroomSrc={showroomSrc}
+    />
+  );
 }

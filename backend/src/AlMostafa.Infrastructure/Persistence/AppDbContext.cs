@@ -18,6 +18,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<BackInStockRequest> BackInStockRequests => Set<BackInStockRequest>();
     public DbSet<OutboxMessage> Outbox => Set<OutboxMessage>();
     public DbSet<NotificationSettings> NotificationSettings => Set<NotificationSettings>();
+    public DbSet<FeaturedFabricsSettings> FeaturedFabricsSettings => Set<FeaturedFabricsSettings>();
 
     /// <summary>
     /// The website's own tables live in the <c>web</c> schema of the shared cloud database; the shop system's tables

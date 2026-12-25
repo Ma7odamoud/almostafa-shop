@@ -20,10 +20,26 @@ internal static class AdminEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
         MapFabrics(admin.MapGroup("/fabrics").WithTags("Admin: Catalog"));
+        MapFeaturedFabrics(admin.MapGroup("/featured-fabrics").WithTags("Admin: Catalog"));
         MapOrders(admin.MapGroup("/orders").WithTags("Admin: Ordering"));
         MapUploads(admin.MapGroup("/uploads").WithTags("Admin: Media"));
         MapNotifications(admin);
         return api;
+    }
+
+    private static void MapFeaturedFabrics(RouteGroupBuilder group)
+    {
+        group.MapGet("/", async Task<Ok<AdminFeaturedFabricsDto>> (FeaturedFabricsService featured, CancellationToken ct) =>
+                TypedResults.Ok(await featured.GetAdminAsync(ct)))
+            .WithName("AdminGetFeaturedFabrics")
+            .WithSummary("Get current monthly featured fabrics configuration, active showcase items, and 10-day bestseller preview.");
+
+        group.MapPut("/", async Task<Ok<AdminFeaturedFabricsDto>> (UpdateFeaturedFabricsRequest request, FeaturedFabricsService featured, CancellationToken ct) =>
+                TypedResults.Ok(await featured.SaveAsync(request, ct)))
+            .WithName("AdminUpdateFeaturedFabrics")
+            .WithSummary("Manually select, order, and save the 3 featured fabrics for the current month.")
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
     }
 
     private static void MapFabrics(RouteGroupBuilder group)

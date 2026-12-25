@@ -34,6 +34,7 @@ public static class DependencyInjection
             .AddInterceptors(sp.GetRequiredService<SlowQueryInterceptor>()));
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<IFabricRepository, FabricRepository>();
+        services.AddScoped<IFeaturedFabricsRepository, FeaturedFabricsRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IBackInStockRepository, BackInStockRepository>();
 
