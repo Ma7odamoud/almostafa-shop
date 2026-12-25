@@ -169,7 +169,8 @@ export default function CategoriesShowcase({ locale }: Props) {
           width: 100%;
           height: 100%;
           object-fit: cover;
-          object-position: center;
+          object-position: center 20%;
+          transform-origin: center 35%;
           transform: scale(1);
           transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0s;
           will-change: transform;
@@ -254,7 +255,7 @@ export default function CategoriesShowcase({ locale }: Props) {
             top: auto;
             z-index: auto !important;
             aspect-ratio: auto;
-            height: clamp(500px, 64vh, 680px);
+            height: clamp(520px, 64vh, 680px);
             border-radius: 64px;
             flex: 1;
             min-width: 0;
