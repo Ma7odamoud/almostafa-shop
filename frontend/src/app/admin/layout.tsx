@@ -1,5 +1,6 @@
 // Admin layout — not linked from customer nav
 import type { Metadata } from "next";
+import "@/styles/admin.css";
 
 export const metadata: Metadata = {
   title: "Admin — Al-Mostafa (Not public)",
@@ -8,10 +9,7 @@ export const metadata: Metadata = {
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div style={{
-      minHeight: "100svh",
-      backgroundColor: "var(--bg)",
-    }}>
+    <div className="adm-root">
       {children}
     </div>
   );

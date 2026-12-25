@@ -4,13 +4,16 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { useLang } from "@/lib/preferences/preferences";
 import { t } from "@/lib/i18n";
 import { STORE_SETTINGS } from "@/lib/constants/store";
 import { ClockIcon, EnvelopeIcon, MapPinIcon } from "@/components/ui/Icons";
 
 export default function Footer() {
+  const pathname = usePathname();
   const { locale } = useLang();
+  if (pathname?.startsWith("/admin")) return null;
   const isAr = locale === "ar";
   const year = new Date().getFullYear();
 

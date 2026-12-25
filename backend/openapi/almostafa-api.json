@@ -1001,6 +1001,87 @@
         }
       }
     },
+    "/api/v1/admin/orders/{id}/status": {
+      "put": {
+        "tags": [
+          "Admin: Ordering"
+        ],
+        "summary": "Update an order's fulfillment status (pending, confirmed, preparing, out_for_delivery, delivered, cancelled).",
+        "operationId": "AdminUpdateOrderStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrderStatusRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/uploads": {
       "post": {
         "tags": [
@@ -1398,6 +1479,30 @@
           "waitingForStock": {
             "type": "integer",
             "format": "int32"
+          },
+          "primaryPhoto": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FabricPhotoDto"
+              }
+            ]
+          },
+          "hoverPhoto": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FabricPhotoDto"
+              }
+            ]
+          },
+          "hoverSwapEnabled": {
+            "type": "boolean",
+            "default": true
           }
         }
       },
@@ -1644,6 +1749,30 @@
           },
           "careEn": {
             "type": "string"
+          },
+          "primaryPhoto": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FabricPhotoDto"
+              }
+            ]
+          },
+          "hoverPhoto": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FabricPhotoDto"
+              }
+            ]
+          },
+          "hoverSwapEnabled": {
+            "type": "boolean",
+            "default": true
           }
         }
       },
@@ -1769,6 +1898,30 @@
             "items": {
               "$ref": "#/components/schemas/FabricPhotoDto"
             }
+          },
+          "primaryPhoto": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FabricPhotoDto"
+              }
+            ]
+          },
+          "hoverPhoto": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FabricPhotoDto"
+              }
+            ]
+          },
+          "hoverSwapEnabled": {
+            "type": "boolean",
+            "default": true
           }
         }
       },
@@ -2042,6 +2195,23 @@
             "items": {
               "$ref": "#/components/schemas/OrderItemDto"
             }
+          },
+          "statusLabel": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LocalizedTextDto"
+              }
+            ]
+          },
+          "updatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -2506,6 +2676,46 @@
             ]
           },
           "careEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "primaryPhoto": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FabricPhotoDto"
+              }
+            ]
+          },
+          "hoverPhoto": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FabricPhotoDto"
+              }
+            ]
+          },
+          "hoverSwapEnabled": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
+      "UpdateOrderStatusRequest": {
+        "required": [
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
             "type": [
               "null",
               "string"

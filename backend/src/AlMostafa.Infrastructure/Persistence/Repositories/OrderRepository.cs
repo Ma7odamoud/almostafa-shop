@@ -10,6 +10,9 @@ internal sealed class OrderRepository(AppDbContext db) : IOrderRepository
 {
     public void Add(Order order) => db.Orders.Add(order);
 
+    public Task<Order?> FindAsync(string id, CancellationToken cancellationToken) =>
+        db.Orders.FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
+
     public Task<Order?> FindByIdempotencyKeyAsync(string key, CancellationToken cancellationToken) =>
         db.Orders.AsNoTracking().FirstOrDefaultAsync(o => o.IdempotencyKey == key, cancellationToken);
 

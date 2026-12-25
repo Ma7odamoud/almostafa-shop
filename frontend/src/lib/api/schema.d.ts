@@ -293,6 +293,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/orders/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update an order's fulfillment status (pending, confirmed, preparing, out_for_delivery, delivered, cancelled). */
+        put: operations["AdminUpdateOrderStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/uploads": {
         parameters: {
             query?: never;
@@ -393,6 +410,10 @@ export interface components {
             listed: boolean;
             /** Format: int32 */
             waitingForStock: number;
+            primaryPhoto?: null | components["schemas"]["FabricPhotoDto"];
+            hoverPhoto?: null | components["schemas"]["FabricPhotoDto"];
+            /** @default true */
+            hoverSwapEnabled: boolean;
         };
         BackInStockFabricDto: {
             fabricId: string;
@@ -452,6 +473,10 @@ export interface components {
             seasonLabel: null | components["schemas"]["LocalizedTextDto"];
             careAr: string;
             careEn: string;
+            primaryPhoto?: null | components["schemas"]["FabricPhotoDto"];
+            hoverPhoto?: null | components["schemas"]["FabricPhotoDto"];
+            /** @default true */
+            hoverSwapEnabled: boolean;
         };
         FabricFacetsDto: {
             colors: components["schemas"]["FacetOptionDto"][];
@@ -481,6 +506,10 @@ export interface components {
             category: string;
             categoryLabel: components["schemas"]["LocalizedTextDto"];
             photos: components["schemas"]["FabricPhotoDto"][];
+            primaryPhoto?: null | components["schemas"]["FabricPhotoDto"];
+            hoverPhoto?: null | components["schemas"]["FabricPhotoDto"];
+            /** @default true */
+            hoverSwapEnabled: boolean;
         };
         FacetOptionDto: {
             value: string;
@@ -549,6 +578,9 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             items: components["schemas"]["OrderItemDto"][];
+            statusLabel?: null | components["schemas"]["LocalizedTextDto"];
+            /** Format: date-time */
+            updatedAt?: null | string;
         };
         OrderItemDto: {
             fabricId: string;
@@ -659,6 +691,12 @@ export interface components {
             season?: null | string;
             careAr?: null | string;
             careEn?: null | string;
+            primaryPhoto?: null | components["schemas"]["FabricPhotoDto"];
+            hoverPhoto?: null | components["schemas"]["FabricPhotoDto"];
+            hoverSwapEnabled?: null | boolean;
+        };
+        UpdateOrderStatusRequest: {
+            status: null | string;
         };
         UploadResultDto: {
             url: string;
@@ -1384,6 +1422,68 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AdminUpdateOrderStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateOrderStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

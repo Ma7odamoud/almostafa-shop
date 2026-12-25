@@ -97,6 +97,8 @@ export default function Header() {
   const transparent = isHome && !scrolled && !searchOpen;
   const isHidden = hidden && !searchOpen && !menuOpen && !cartOpen;
 
+  if (pathname?.startsWith("/admin")) return null;
+
   const links = [
     { href: "/fabrics", label: t(locale, "fabrics") },
     { href: "/bespoke", label: isAr ? "التفصيل" : "Bespoke" },

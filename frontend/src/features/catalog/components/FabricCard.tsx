@@ -24,15 +24,13 @@ export default function FabricCard({ fabric, priority = false, sizes = DEFAULT_S
   const [hovered, setHovered] = React.useState(false);
 
   const name = locale === "ar" ? fabric.nameAr : fabric.nameEn;
-  const imgSrc =
-    hovered && fabric.photos[1]
-      ? fabric.photos[1].src
-      : fabric.photos[0]?.src ?? PLACEHOLDER;
-  const image = responsiveImage(imgSrc);
-  const imgAlt =
-    hovered && fabric.photos[1]
-      ? fabric.photos[1].alt
-      : fabric.photos[0]?.alt ?? name;
+  const primaryPhoto = fabric.primaryPhoto ?? fabric.photos[0] ?? null;
+  const primarySrc = primaryPhoto?.src ?? PLACEHOLDER;
+  const primaryImage = responsiveImage(primarySrc);
+  const canHoverSwap = fabric.hoverSwapEnabled !== false;
+  const hoverPhoto = canHoverSwap ? (fabric.hoverPhoto ?? fabric.photos[1] ?? null) : null;
+  const hoverSrc = hoverPhoto && hoverPhoto.src !== primarySrc ? hoverPhoto.src : null;
+  const hoverImage = hoverSrc ? responsiveImage(hoverSrc) : null;
 
   const hasPrice = fabric.pricePerMeter > 0;
   const material = locale === "ar" ? fabric.materialLabel.ar : fabric.materialLabel.en;
@@ -66,10 +64,10 @@ export default function FabricCard({ fabric, priority = false, sizes = DEFAULT_S
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={image.src}
-            srcSet={image.srcSet}
-            sizes={image.srcSet ? sizes : undefined}
-            alt={imgAlt}
+            src={primaryImage.src}
+            srcSet={primaryImage.srcSet}
+            sizes={primaryImage.srcSet ? sizes : undefined}
+            alt={primaryPhoto?.alt || name}
             loading={priority ? "eager" : "lazy"}
             fetchPriority={priority ? "high" : "auto"}
             decoding="async"
@@ -79,12 +77,35 @@ export default function FabricCard({ fabric, priority = false, sizes = DEFAULT_S
               width: "100%",
               height: "100%",
               objectFit: "cover",
-              transition: "opacity 0.5s ease, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1)",
-              opacity: hovered ? 0.96 : 1,
+              transition: "transform 0.6s cubic-bezier(0.16, 1, 0.3, 1)",
               transform: hovered ? "scale(1.04)" : "scale(1)",
             }}
-            onError={(e) => handleImageError(e, imgSrc, PLACEHOLDER)}
+            onError={(e) => handleImageError(e, primarySrc, PLACEHOLDER)}
           />
+          {hoverImage && hoverSrc && (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={hoverImage.src}
+              srcSet={hoverImage.srcSet}
+              sizes={hoverImage.srcSet ? sizes : undefined}
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              decoding="async"
+              style={{
+                position: "absolute",
+                inset: 0,
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                opacity: hovered ? 1 : 0,
+                transition: "opacity 0.38s ease, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1)",
+                transform: hovered ? "scale(1.04)" : "scale(1)",
+                pointerEvents: "none",
+              }}
+              onError={(e) => handleImageError(e, hoverSrc, primarySrc)}
+            />
+          )}
 
           {/* Subtle Category Pill */}
           <span

@@ -96,6 +96,13 @@ internal static class AdminEndpoints
                 TypedResults.Ok(await orders.ListAsync(page ?? 1, pageSize ?? Paging.DefaultPageSize, ct)))
             .WithName("AdminListOrders")
             .WithSummary("List orders, newest first.");
+
+        group.MapPut("/{id}/status", async Task<Ok<OrderDto>> (string id, UpdateOrderStatusRequest request, OrderService orders, CancellationToken ct) =>
+                TypedResults.Ok(await orders.UpdateStatusAsync(id, request, ct)))
+            .WithName("AdminUpdateOrderStatus")
+            .WithSummary("Update an order's fulfillment status (pending, confirmed, preparing, out_for_delivery, delivered, cancelled).")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
     }
 
     private static void MapUploads(RouteGroupBuilder group)

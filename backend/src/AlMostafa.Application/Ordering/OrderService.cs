@@ -88,6 +88,17 @@ public sealed class OrderService(
         return new PagedResult<OrderDto>([.. items.Select(OrderDto.From)], page, pageSize, total);
     }
 
+    public async Task<OrderDto> UpdateStatusAsync(string id, UpdateOrderStatusRequest request, CancellationToken cancellationToken)
+    {
+        var newStatus = OrderStatuses.Parse(request.Status);
+        var order = await orders.FindAsync(id, cancellationToken) ?? throw new NotFoundException("Order", id);
+        order.UpdateStatus(newStatus, clock.GetUtcNow());
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        logger.LogInformation("Order {OrderId} status updated to {Status}", order.Id, OrderStatuses.CodeOf(order.Status));
+        return OrderDto.From(order);
+    }
+
     public static CheckoutOptionsDto GetCheckoutOptions() => new(
         [.. DeliveryAreas.Governorates.Select(g => new CheckoutChoiceDto(g.Code, g.Label.Ar, g.Label.En))],
         [.. PaymentMethods.All.Select(p => new CheckoutChoiceDto(p.Code, p.Label.Ar, p.Label.En))]);

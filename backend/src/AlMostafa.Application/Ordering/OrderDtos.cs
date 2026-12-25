@@ -37,7 +37,9 @@ public sealed record OrderDto(
     string Status,
     decimal Total,
     DateTimeOffset CreatedAt,
-    IReadOnlyList<OrderItemDto> Items)
+    IReadOnlyList<OrderItemDto> Items,
+    LocalizedTextDto? StatusLabel = null,
+    DateTimeOffset? UpdatedAt = null)
 {
     public static OrderDto From(Order o) => new(
         o.Id,
@@ -49,11 +51,15 @@ public sealed record OrderDto(
         o.Area,
         o.ShippingAddress,
         o.PaymentMethod,
-        o.Status.ToString().ToLowerInvariant(),
+        OrderStatuses.CodeOf(o.Status),
         o.Total,
         o.CreatedAt,
-        [.. o.Items.Select(i => new OrderItemDto(i.FabricId, i.FabricName.Ar, i.FabricName.En, i.Meters, i.PricePerMeter, i.LineTotal))]);
+        [.. o.Items.Select(i => new OrderItemDto(i.FabricId, i.FabricName.Ar, i.FabricName.En, i.Meters, i.PricePerMeter, i.LineTotal))],
+        LocalizedTextDto.From(OrderStatuses.LabelOf(o.Status)),
+        o.UpdatedAt);
 }
+
+public sealed record UpdateOrderStatusRequest(string? Status);
 
 public sealed record OrderItemDto(
     string FabricId,

@@ -43,6 +43,7 @@ public sealed class Order
     public OrderStatus Status { get; private set; }
     public decimal Total { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
+    public DateTimeOffset? UpdatedAt { get; private set; }
 
     /// <summary>Client-generated key that makes resubmitting the same checkout safe (no duplicate orders).</summary>
     public string? IdempotencyKey { get; private set; }
@@ -109,6 +110,14 @@ public sealed class Order
         foreach (var line in lines)
             order._items.Add(new OrderItem(line.FabricId, line.FabricName, Math.Max(line.Meters, OrderItem.MinMeters), line.PricePerMeter));
         return order;
+    }
+
+    public void UpdateStatus(OrderStatus newStatus, DateTimeOffset now)
+    {
+        if (!Enum.IsDefined(newStatus))
+            throw new DomainException("invalid_order_status", "Unknown order status.");
+        Status = newStatus;
+        UpdatedAt = now;
     }
 
     private static string? NormalizeEmail(string? email)

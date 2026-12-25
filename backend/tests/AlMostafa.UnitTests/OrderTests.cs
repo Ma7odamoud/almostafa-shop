@@ -116,4 +116,32 @@ public class OrderTests
         var order = Order.Place("o1", Customer(), "card", [Line("a", 3.2m, 0m)], Now);
         Assert.Equal(0m, order.Total);
     }
+
+    [Theory]
+    [InlineData("pending", OrderStatus.Pending)]
+    [InlineData("confirmed", OrderStatus.Confirmed)]
+    [InlineData("preparing", OrderStatus.Preparing)]
+    [InlineData("out_for_delivery", OrderStatus.OutForDelivery)]
+    [InlineData("OutForDelivery", OrderStatus.OutForDelivery)]
+    [InlineData("delivered", OrderStatus.Delivered)]
+    [InlineData("cancelled", OrderStatus.Cancelled)]
+    public void OrderStatuses_parses_all_lifecycle_statuses(string input, OrderStatus expected)
+    {
+        Assert.Equal(expected, OrderStatuses.Parse(input));
+        Assert.False(OrderStatuses.LabelOf(expected).IsEmpty);
+    }
+
+    [Fact]
+    public void UpdateStatus_updates_status_and_timestamp()
+    {
+        var order = Order.Place("o1", Customer(), "cod", [Line("a", 2m, 100m)], Now);
+        Assert.Null(order.UpdatedAt);
+
+        var later = Now.AddHours(2);
+        order.UpdateStatus(OrderStatus.OutForDelivery, later);
+
+        Assert.Equal(OrderStatus.OutForDelivery, order.Status);
+        Assert.Equal(later, order.UpdatedAt);
+        Assert.Throws<DomainException>(() => OrderStatuses.Parse("unknown_status"));
+    }
 }

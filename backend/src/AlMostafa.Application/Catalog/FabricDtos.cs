@@ -34,7 +34,10 @@ public sealed record FabricDto(
     string? Season,
     LocalizedTextDto? SeasonLabel,
     string CareAr,
-    string CareEn)
+    string CareEn,
+    FabricPhotoDto? PrimaryPhoto = null,
+    FabricPhotoDto? HoverPhoto = null,
+    bool HoverSwapEnabled = true)
 {
     public static FabricDto From(Fabric f, SystemFabric s) => new(
         f.Id,
@@ -62,7 +65,10 @@ public sealed record FabricDto(
         f.Specifications.Season,
         f.Specifications.Season is { } season ? LocalizedTextDto.From(FabricTaxonomy.Season(season).Label) : null,
         f.Specifications.Care.Ar,
-        f.Specifications.Care.En);
+        f.Specifications.Care.En,
+        f.PrimaryPhoto is { } primary ? new FabricPhotoDto(primary.Src, primary.Alt) : null,
+        f.HoverPhoto is { } hover ? new FabricPhotoDto(hover.Src, hover.Alt) : null,
+        f.HoverSwapEnabled);
 }
 
 public sealed record FabricPhotoDto(string Src, string Alt);
@@ -86,7 +92,10 @@ public sealed record FabricSummaryDto(
     LocalizedTextDto PatternLabel,
     string Category,
     LocalizedTextDto CategoryLabel,
-    IReadOnlyList<FabricPhotoDto> Photos);
+    IReadOnlyList<FabricPhotoDto> Photos,
+    FabricPhotoDto? PrimaryPhoto = null,
+    FabricPhotoDto? HoverPhoto = null,
+    bool HoverSwapEnabled = true);
 
 /// <summary>A selectable filter value with its bilingual label.</summary>
 public sealed record FacetOptionDto(string Value, string LabelAr, string LabelEn);
@@ -139,7 +148,10 @@ public sealed record AdminFabricDto(
     string CareEn,
     SystemFabricDto? System,
     bool Listed,
-    int WaitingForStock)
+    int WaitingForStock,
+    FabricPhotoDto? PrimaryPhoto = null,
+    FabricPhotoDto? HoverPhoto = null,
+    bool HoverSwapEnabled = true)
 {
     public static AdminFabricDto From(Fabric f, SystemFabric? s, int waiting) => new(
         f.Id,
@@ -164,7 +176,10 @@ public sealed record AdminFabricDto(
         f.Specifications.Care.En,
         s is null ? null : SystemFabricDto.From(s, f.Id),
         s?.IsListed ?? false,
-        waiting);
+        waiting,
+        f.PrimaryPhoto is { } primary ? new FabricPhotoDto(primary.Src, primary.Alt) : null,
+        f.HoverPhoto is { } hover ? new FabricPhotoDto(hover.Src, hover.Alt) : null,
+        f.HoverSwapEnabled);
 }
 
 /// <summary>
@@ -188,7 +203,10 @@ public sealed record UpdateFabricDisplayRequest(
     int? WeightGsm = null,
     string? Season = null,
     string? CareAr = null,
-    string? CareEn = null);
+    string? CareEn = null,
+    FabricPhotoDto? PrimaryPhoto = null,
+    FabricPhotoDto? HoverPhoto = null,
+    bool? HoverSwapEnabled = null);
 
 /// <summary>Links a website fabric to a shop fabric (null unlinks it).</summary>
 public sealed record LinkFabricRequest(int? SystemFabricId);

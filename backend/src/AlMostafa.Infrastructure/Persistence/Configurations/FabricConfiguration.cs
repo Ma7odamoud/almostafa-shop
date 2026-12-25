@@ -34,12 +34,20 @@ internal sealed class FabricConfiguration : IEntityTypeConfiguration<Fabric>
 
         // Mapped through the private list field so the domain can keep exposing a read-only collection.
         b.Ignore(f => f.Photos);
+        b.Ignore(f => f.PrimaryPhoto);
         b.ComplexCollection<List<FabricPhoto>, FabricPhoto>("_photos", photos =>
         {
             photos.ToJson("photos");
             photos.Property(p => p.Src);
             photos.Property(p => p.Alt);
         });
+
+        b.ComplexProperty(f => f.HoverPhoto, hover =>
+        {
+            hover.Property(p => p.Src).HasColumnName("hover_photo_src").HasMaxLength(FabricPhoto.MaxSrcLength);
+            hover.Property(p => p.Alt).HasColumnName("hover_photo_alt").HasMaxLength(FabricPhoto.MaxAltLength);
+        });
+        b.Property(f => f.HoverSwapEnabled).HasDefaultValue(true).IsRequired();
 
         // The shop system's fabric (dbo.v_website_fabrics): price, availability, category and listing come from it.
         // No foreign key: the system owns its tables and may replace their rows (full upload from the shop).
