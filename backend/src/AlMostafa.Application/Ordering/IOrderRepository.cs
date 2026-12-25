@@ -6,6 +6,8 @@ public interface IOrderRepository
 {
     void Add(Order order);
 
+    Task<Order?> FindAsync(string id, CancellationToken cancellationToken);
+
     Task<Order?> FindByIdempotencyKeyAsync(string key, CancellationToken cancellationToken);
 
     /// <summary>True when the exception means another request already stored an order with the same idempotency key.</summary>

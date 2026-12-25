@@ -55,8 +55,12 @@ export default function ProductCard({
   const pattern = isAr ? fabric.patternLabel.ar : fabric.patternLabel.en;
   const colorName = isAr ? fabric.colorLabel.ar : fabric.colorLabel.en;
   const category = isAr ? fabric.categoryLabel.ar : fabric.categoryLabel.en;
-  const src = fabric.photos[0]?.src ?? PLACEHOLDER;
-  const image = responsiveImage(src);
+  const primarySrc = fabric.primaryPhoto?.src ?? fabric.photos[0]?.src ?? PLACEHOLDER;
+  const primaryImage = responsiveImage(primarySrc);
+  const canHoverSwap = fabric.hoverSwapEnabled !== false;
+  const hoverRawSrc = canHoverSwap ? (fabric.hoverPhoto?.src ?? fabric.photos[1]?.src ?? null) : null;
+  const hoverSrc = hoverRawSrc && hoverRawSrc !== primarySrc ? hoverRawSrc : null;
+  const hoverImage = hoverSrc ? responsiveImage(hoverSrc) : null;
   const colors = fabricColors(fabric, locale);
   const href = `/fabrics/${fabric.id}`;
   const soldOut = isSoldOut(fabric);
@@ -67,16 +71,32 @@ export default function ProductCard({
       <div className="ds-media ds-ratio-4-5 product-card__media">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={image.src}
-          srcSet={image.srcSet}
-          sizes={image.srcSet ? sizes : undefined}
+          src={primaryImage.src}
+          srcSet={primaryImage.srcSet}
+          sizes={primaryImage.srcSet ? sizes : undefined}
           alt=""
           width={800}
           height={1000}
           loading={eager ? "eager" : "lazy"}
           decoding="async"
-          onError={(e) => handleImageError(e, src, PLACEHOLDER)}
+          onError={(e) => handleImageError(e, primarySrc, PLACEHOLDER)}
         />
+        {hoverImage && hoverSrc && (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={hoverImage.src}
+            srcSet={hoverImage.srcSet}
+            sizes={hoverImage.srcSet ? sizes : undefined}
+            alt=""
+            width={800}
+            height={1000}
+            loading="lazy"
+            decoding="async"
+            aria-hidden="true"
+            className="product-card__img--hover"
+            onError={(e) => handleImageError(e, hoverSrc, primarySrc)}
+          />
+        )}
         <span className="ds-badge ds-badge--frost product-card__badge">{category}</span>
         {(soldOut || fabric.remainingMeters != null) && (
           <span

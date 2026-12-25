@@ -37,6 +37,9 @@ export const adminService = {
   listOrders: (page = 1, pageSize = 50) =>
     apiRequest<PagedResult<Order>>(`${base}/orders`, { query: { page, pageSize } }),
 
+  updateOrderStatus: (id: string, status: string) =>
+    apiRequest<Order>(`${base}/orders/${encodeURIComponent(id)}/status`, { method: "PUT", body: { status } }),
+
   uploadImage: (file: File) => {
     const form = new FormData();
     form.append("file", file);

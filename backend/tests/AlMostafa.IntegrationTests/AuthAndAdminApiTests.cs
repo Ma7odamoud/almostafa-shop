@@ -234,8 +234,71 @@ public class AuthAndAdminApiTests(ApiFactory factory) : IClassFixture<ApiFactory
 
         Assert.True(names.IndexOf("Second") < names.IndexOf("First"));
         Assert.Equal("pending", body.GetProperty("items")[0].GetProperty("status").GetString());
+        Assert.Equal("Pending", body.GetProperty("items")[0].GetProperty("statusLabel").GetProperty("en").GetString());
         Assert.Equal("+201112345678", body.GetProperty("items")[0].GetProperty("phone").GetString());
         Assert.Equal("Cairo", body.GetProperty("items")[0].GetProperty("governorateLabel").GetProperty("en").GetString());
+    }
+
+    [Fact]
+    public async Task Admin_can_update_order_status_and_invalid_status_is_rejected()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var anonymous = factory.CreateClient();
+        var fabricId = await factory.ListedFabricAsync("Status update fabric");
+        var placed = await (await anonymous.PostAsJsonAsync("/api/v1/orders",
+            new { items = new[] { new { fabricId, meters = 2m } }, name = "Omar", phone = "01012345678", governorate = "giza", area = "Dokki", address = "10 Nile St", paymentMethod = "cod" }, ct)).JsonAsync();
+        var orderId = placed.GetProperty("orderId").GetString()!;
+
+        var admin = await factory.CreateAdminClientAsync();
+        var updatedResp = await admin.PutAsJsonAsync($"/api/v1/admin/orders/{orderId}/status", new { status = "out_for_delivery" }, ct);
+        Assert.Equal(HttpStatusCode.OK, updatedResp.StatusCode);
+        var updated = await updatedResp.JsonAsync();
+        Assert.Equal("out_for_delivery", updated.GetProperty("status").GetString());
+        Assert.Equal("Out for delivery", updated.GetProperty("statusLabel").GetProperty("en").GetString());
+        Assert.Equal("خرج للتوصيل", updated.GetProperty("statusLabel").GetProperty("ar").GetString());
+        Assert.NotEqual(System.Text.Json.JsonValueKind.Null, updated.GetProperty("updatedAt").ValueKind);
+
+        var invalid = await admin.PutAsJsonAsync($"/api/v1/admin/orders/{orderId}/status", new { status = "not_a_real_status" }, ct);
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+
+        var missing = await admin.PutAsJsonAsync("/api/v1/admin/orders/order-does-not-exist/status", new { status = "confirmed" }, ct);
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+    }
+
+    [Fact]
+    public async Task Admin_can_set_primary_photo_hover_photo_and_hover_swap_toggle()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var admin = await factory.CreateAdminClientAsync();
+        var anonymous = factory.CreateClient();
+        var fabricId = await factory.ListedFabricAsync("Hover swap fabric");
+
+        var payload = new
+        {
+            nameAr = "قماش للتبديل",
+            nameEn = "Hover Swap Fabric",
+            descriptionAr = "",
+            descriptionEn = "",
+            color = "navy",
+            colorLabel = new { ar = "كحلي", en = "Navy" },
+            material = "wool",
+            materialLabel = new { ar = "صوف", en = "Wool" },
+            pattern = "plain",
+            photos = new[] { new { src = "/uploads/primary.webp", alt = "Primary" }, new { src = "/uploads/gallery.webp", alt = "Gallery" } },
+            primaryPhoto = new { src = "/uploads/primary.webp", alt = "Primary" },
+            hoverPhoto = new { src = "/uploads/hover.webp", alt = "Hover" },
+            hoverSwapEnabled = true,
+        };
+
+        var updated = await (await admin.PutAsJsonAsync($"/api/v1/admin/fabrics/{fabricId}/display", payload, ct)).JsonAsync();
+        Assert.Equal("/uploads/primary.webp", updated.GetProperty("primaryPhoto").GetProperty("src").GetString());
+        Assert.Equal("/uploads/hover.webp", updated.GetProperty("hoverPhoto").GetProperty("src").GetString());
+        Assert.True(updated.GetProperty("hoverSwapEnabled").GetBoolean());
+
+        var publicItem = await (await anonymous.GetAsync($"/api/v1/fabrics/{fabricId}?t={Guid.NewGuid():N}", ct)).JsonAsync();
+        Assert.Equal("/uploads/primary.webp", publicItem.GetProperty("primaryPhoto").GetProperty("src").GetString());
+        Assert.Equal("/uploads/hover.webp", publicItem.GetProperty("hoverPhoto").GetProperty("src").GetString());
+        Assert.True(publicItem.GetProperty("hoverSwapEnabled").GetBoolean());
     }
 
     [Fact]

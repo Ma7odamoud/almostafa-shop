@@ -22,6 +22,7 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         b.Property(o => o.PaymentMethod).HasMaxLength(32).IsRequired();
         b.Property(o => o.Status).HasConversion<string>().HasMaxLength(32);
         b.Property(o => o.Total).HasPrecision(14, 2);
+        b.Property(o => o.UpdatedAt);
         b.HasIndex(o => o.CreatedAt);
         b.Property(o => o.IdempotencyKey).HasMaxLength(Order.MaxIdempotencyKeyLength);
         b.HasIndex(o => o.IdempotencyKey).IsUnique().HasDatabaseName(IdempotencyIndex).HasFilter("idempotency_key IS NOT NULL");

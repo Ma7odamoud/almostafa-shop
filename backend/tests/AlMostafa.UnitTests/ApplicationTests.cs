@@ -56,9 +56,21 @@ public class ApplicationTests
     public void UpdateFabricDisplayRequestValidator_accepts_the_admin_form_payload()
     {
         var request = new UpdateFabricDisplayRequest("صوف", "Wool", "", "", "", new LocalizedTextDto("", ""), "", null,
-            "plain", [new FabricPhotoDto("/uploads/a.jpg", "a.jpg")]);
+            "plain", [new FabricPhotoDto("/uploads/a.jpg", "a.jpg")],
+            PrimaryPhoto: new FabricPhotoDto("/uploads/a.jpg", "Primary"),
+            HoverPhoto: new FabricPhotoDto("/uploads/b.jpg", "Hover"),
+            HoverSwapEnabled: true);
 
         Assert.True(new UpdateFabricDisplayRequestValidator().Validate(request).IsValid);
+    }
+
+    [Fact]
+    public void UpdateOrderStatusRequestValidator_validates_status_codes()
+    {
+        var validator = new UpdateOrderStatusRequestValidator();
+        Assert.True(validator.Validate(new UpdateOrderStatusRequest("out_for_delivery")).IsValid);
+        Assert.False(validator.Validate(new UpdateOrderStatusRequest("shipped")).IsValid);
+        Assert.False(validator.Validate(new UpdateOrderStatusRequest("")).IsValid);
     }
 
     [Fact]

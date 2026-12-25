@@ -141,23 +141,32 @@ internal sealed class FabricRepository(AppDbContext db) : IFabricRepository
             f.Color.Code, f.Color.Label.Ar, f.Color.Label.En,
             f.Material.Code, f.Material.Label.Ar, f.Material.Label.En,
             f.Pattern.Code, f.Pattern.Label.Ar, f.Pattern.Label.En,
-            EF.Property<List<FabricPhoto>>(f, "_photos")));
+            EF.Property<List<FabricPhoto>>(f, "_photos"),
+            f.HoverPhoto,
+            f.HoverSwapEnabled));
 
     private sealed record SummaryRow(
         string Id, string NameAr, string NameEn, long? SellPrice, long AvailableCm, int? TypeId, string? TypeName,
         string Color, string ColorAr, string ColorEn, string Material, string MaterialAr, string MaterialEn,
         string Pattern, string PatternAr, string PatternEn,
-        List<FabricPhoto> Photos)
+        List<FabricPhoto> Photos,
+        FabricPhoto? HoverPhoto,
+        bool HoverSwapEnabled)
     {
-        // Cards show the first photo and the second on hover.
+        // Cards show the primary photo and transition to HoverPhoto when HoverSwapEnabled is true.
         public FabricSummaryDto ToDto()
         {
             var category = SystemFabric.CategoryOf(TypeId, TypeName);
+            var primaryPhoto = Photos.Count > 0 ? new FabricPhotoDto(Photos[0].Src, Photos[0].Alt) : null;
+            var hoverPhoto = HoverPhoto is not null ? new FabricPhotoDto(HoverPhoto.Src, HoverPhoto.Alt) : null;
             return new(
                 Id, NameAr, NameEn, StockDisplay.Egp(SellPrice), StockDisplay.Status(AvailableCm), StockDisplay.Remaining(AvailableCm),
                 Color, new LocalizedTextDto(ColorAr, ColorEn), Material, new LocalizedTextDto(MaterialAr, MaterialEn),
                 Pattern, new LocalizedTextDto(PatternAr, PatternEn), category.Code, LocalizedTextDto.From(category.Label),
-                [.. Photos.Take(2).Select(p => new FabricPhotoDto(p.Src, p.Alt))]);
+                [.. Photos.Take(2).Select(p => new FabricPhotoDto(p.Src, p.Alt))],
+                primaryPhoto,
+                hoverPhoto,
+                HoverSwapEnabled);
         }
     }
 

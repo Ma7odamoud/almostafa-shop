@@ -48,6 +48,15 @@ public sealed class Fabric
     public FabricSpecifications Specifications { get; private set; }
     public IReadOnlyList<FabricPhoto> Photos => _photos;
 
+    /// <summary>The primary storefront card photo (first item in <see cref="Photos"/>, if any).</summary>
+    public FabricPhoto? PrimaryPhoto => _photos.Count > 0 ? _photos[0] : null;
+
+    /// <summary>Optional dedicated hover photo displayed when a customer hovers over the fabric card.</summary>
+    public FabricPhoto? HoverPhoto { get; private set; }
+
+    /// <summary>Whether hovering over the storefront fabric card transitions to <see cref="HoverPhoto"/>.</summary>
+    public bool HoverSwapEnabled { get; private set; } = true;
+
     /// <summary>The shop system's fabric this one presents (null: not linked yet, so not on the website).</summary>
     public int? SystemFabricId { get; private set; }
 
@@ -85,6 +94,8 @@ public sealed class Fabric
         Pattern = FabricTaxonomy.Pattern(details.PatternCode);
         Specifications = details.Specifications ?? FabricSpecifications.None;
         _photos = [.. details.Photos];
+        HoverPhoto = details.HoverPhoto;
+        HoverSwapEnabled = details.HoverSwapEnabled;
         UpdatedAt = now;
         RefreshSearchText();
     }
@@ -114,4 +125,6 @@ public sealed record FabricDetails(
     FabricAttribute Material,
     string PatternCode,
     IReadOnlyList<FabricPhoto> Photos,
-    FabricSpecifications? Specifications = null);
+    FabricSpecifications? Specifications = null,
+    FabricPhoto? HoverPhoto = null,
+    bool HoverSwapEnabled = true);

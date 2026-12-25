@@ -45,12 +45,16 @@ public sealed class UpdateFabricDisplayRequestValidator : AbstractValidator<Upda
             .WithMessage($"Season must be one of: {string.Join(", ", FabricTaxonomy.Seasons.Select(a => a.Code))}.");
 
         RuleFor(x => x.Photos!.Count).LessThanOrEqualTo(Fabric.MaxPhotos).When(x => x.Photos is not null).WithName("photos");
-        RuleForEach(x => x.Photos).ChildRules(photo =>
-        {
-            photo.RuleFor(p => p.Src).NotEmpty().MaximumLength(FabricPhoto.MaxSrcLength)
-                .Must(src => src.StartsWith('/') && !src.StartsWith("//", StringComparison.Ordinal))
-                .WithMessage("Photo source must be a site-relative path such as /uploads/photo.jpg.");
-            photo.RuleFor(p => p.Alt).MaximumLength(FabricPhoto.MaxAltLength);
-        });
+        RuleForEach(x => x.Photos).ChildRules(ValidatePhoto);
+        RuleFor(x => x.PrimaryPhoto).ChildRules(ValidatePhoto!).When(x => x.PrimaryPhoto is not null);
+        RuleFor(x => x.HoverPhoto).ChildRules(ValidatePhoto!).When(x => x.HoverPhoto is not null);
+    }
+
+    private static void ValidatePhoto(InlineValidator<FabricPhotoDto> photo)
+    {
+        photo.RuleFor(p => p.Src).NotEmpty().MaximumLength(FabricPhoto.MaxSrcLength)
+            .Must(src => src.StartsWith('/') && !src.StartsWith("//", StringComparison.Ordinal))
+            .WithMessage("Photo source must be a site-relative path such as /uploads/photo.jpg.");
+        photo.RuleFor(p => p.Alt).MaximumLength(FabricPhoto.MaxAltLength);
     }
 }

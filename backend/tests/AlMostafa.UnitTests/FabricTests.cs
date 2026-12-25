@@ -135,4 +135,21 @@ public class FabricTests
         var ex = Assert.Throws<DomainException>(() => new FabricSpecifications(null, width, weight, season, null));
         Assert.Equal(code, ex.Code);
     }
+
+    [Fact]
+    public void Fabric_tracks_primary_photo_hover_photo_and_hover_swap_toggle()
+    {
+        var primary = new FabricPhoto("/uploads/primary.webp", "Primary");
+        var hover = new FabricPhoto("/uploads/hover.webp", "Hover");
+        var fabric = Fabric.Create("fab-hover", Details(photos: [primary]) with { HoverPhoto = hover, HoverSwapEnabled = true }, Now);
+
+        Assert.Equal(primary, fabric.PrimaryPhoto);
+        Assert.Equal(hover, fabric.HoverPhoto);
+        Assert.True(fabric.HoverSwapEnabled);
+
+        fabric.Update(Details(photos: [primary]) with { HoverPhoto = null, HoverSwapEnabled = false }, Now.AddMinutes(5));
+        Assert.Equal(primary, fabric.PrimaryPhoto);
+        Assert.Null(fabric.HoverPhoto);
+        Assert.False(fabric.HoverSwapEnabled);
+    }
 }

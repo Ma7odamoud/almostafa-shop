@@ -100,6 +100,7 @@
   --color-error-solid: #b03a3a;
   --color-warning: #ffa040;
   --color-success: #6fca6f;
+  --color-info:    #58a6ff;
 
   --transition-base: 0.35s ease;
   --radius-sm: 4px;
@@ -150,6 +151,7 @@
   --color-error:   #b03a3a;
   --color-warning: #8f4700;
   --color-success: #1e5c2e;
+  --color-info:    #1d4ed8;
 }
 
 /* ---- Base ---- */

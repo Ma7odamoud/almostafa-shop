@@ -136,17 +136,34 @@ public sealed class FabricManagementService(
     private async Task<Fabric> LoadAsync(string id, CancellationToken cancellationToken) =>
         await fabrics.FindAsync(id, cancellationToken) ?? throw new NotFoundException("Fabric", id);
 
-    private static FabricDetails ToDetails(UpdateFabricDisplayRequest r) => new(
-        new LocalizedText(r.NameAr, r.NameEn),
-        new LocalizedText(r.DescriptionAr, r.DescriptionEn),
-        new FabricAttribute(r.Color, (r.ColorLabel ?? new LocalizedTextDto("", "")).ToDomain()),
-        new FabricAttribute(r.Material, (r.MaterialLabel ?? new LocalizedTextDto("", "")).ToDomain()),
-        r.Pattern ?? string.Empty,
-        [.. (r.Photos ?? []).Select(p => new FabricPhoto(p.Src, p.Alt))],
-        new FabricSpecifications(
-            new LocalizedText(r.CompositionAr, r.CompositionEn),
-            r.WidthCm,
-            r.WeightGsm,
-            r.Season,
-            new LocalizedText(r.CareAr, r.CareEn)));
+    private static FabricDetails ToDetails(UpdateFabricDisplayRequest r)
+    {
+        var photos = (r.Photos ?? []).Select(p => new FabricPhoto(p.Src, p.Alt)).ToList();
+        if (r.PrimaryPhoto is { } primary)
+        {
+            var primaryPhoto = new FabricPhoto(primary.Src, primary.Alt);
+            if (photos.Count == 0 || !string.Equals(photos[0].Src, primaryPhoto.Src, StringComparison.Ordinal))
+                photos.Insert(0, primaryPhoto);
+            else
+                photos[0] = primaryPhoto;
+        }
+
+        var hoverPhoto = r.HoverPhoto is { } hover ? new FabricPhoto(hover.Src, hover.Alt) : null;
+
+        return new FabricDetails(
+            new LocalizedText(r.NameAr, r.NameEn),
+            new LocalizedText(r.DescriptionAr, r.DescriptionEn),
+            new FabricAttribute(r.Color, (r.ColorLabel ?? new LocalizedTextDto("", "")).ToDomain()),
+            new FabricAttribute(r.Material, (r.MaterialLabel ?? new LocalizedTextDto("", "")).ToDomain()),
+            r.Pattern ?? string.Empty,
+            photos,
+            new FabricSpecifications(
+                new LocalizedText(r.CompositionAr, r.CompositionEn),
+                r.WidthCm,
+                r.WeightGsm,
+                r.Season,
+                new LocalizedText(r.CareAr, r.CareEn)),
+            hoverPhoto,
+            r.HoverSwapEnabled ?? true);
+    }
 }

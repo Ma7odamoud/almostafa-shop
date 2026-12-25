@@ -19,7 +19,7 @@ namespace AlMostafa.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("web")
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -34,6 +34,12 @@ namespace AlMostafa.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("created_at");
+
+                    b.Property<bool>("HoverSwapEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true)
+                        .HasColumnName("hover_swap_enabled");
 
                     b.Property<string>("SearchText")
                         .IsRequired()
@@ -94,6 +100,21 @@ namespace AlMostafa.Infrastructure.Persistence.Migrations
                                 .HasMaxLength(4000)
                                 .HasColumnType("nvarchar(4000)")
                                 .HasColumnName("description_en");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "HoverPhoto", "AlMostafa.Domain.Catalog.Fabric.HoverPhoto#FabricPhoto", b1 =>
+                        {
+                            b1.Property<string>("Alt")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("nvarchar(200)")
+                                .HasColumnName("hover_photo_alt");
+
+                            b1.Property<string>("Src")
+                                .IsRequired()
+                                .HasMaxLength(500)
+                                .HasColumnType("nvarchar(500)")
+                                .HasColumnName("hover_photo_src");
                         });
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Material", "AlMostafa.Domain.Catalog.Fabric.Material#FabricAttribute", b1 =>
@@ -539,6 +560,10 @@ namespace AlMostafa.Infrastructure.Persistence.Migrations
                         .HasPrecision(14, 2)
                         .HasColumnType("decimal(14,2)")
                         .HasColumnName("total");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset")
+                        .HasColumnName("updated_at");
 
                     b.HasKey("Id")
                         .HasName("pk_orders");

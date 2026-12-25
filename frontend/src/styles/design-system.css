@@ -670,8 +670,21 @@ html[lang="en"] .accent-word {
 .product-card__link::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
 .product-card__link:hover { color: inherit; text-decoration: underline; text-underline-offset: 4px; }
 .product-card__foot .ds-btn { position: relative; z-index: 2; }
-.product-card__media img { transition: transform 500ms var(--ease-out); }
-@media (hover: hover) { .product-card:hover .product-card__media img { transform: scale(1.04); } }
+.product-card__media img { transition: transform 500ms var(--ease-out), opacity 380ms var(--ease-out); }
+.product-card__img--hover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .product-card:hover .product-card__media img { transform: scale(1.04); }
+  .product-card:hover .product-card__img--hover,
+  .product-card:focus-within .product-card__img--hover { opacity: 1; }
+}
 .product-card:has(.product-card__link:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
 .product-card__link:focus-visible { outline: none; }
 .product-card__line {

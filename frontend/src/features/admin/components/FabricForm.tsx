@@ -1,25 +1,18 @@
-// Admin fabric form — edits how a fabric looks on the website.
-// Price, stock, category and whether it is listed come from the shop system and are read-only here.
 "use client";
 import React, { useState, useRef, useEffect } from "react";
 import { useLang } from "@/lib/preferences/preferences";
-import { t } from "@/lib/i18n";
+import { formatPrice } from "@/lib/format";
 import { adminService, type AdminFabric, type SystemFabric } from "@/features/admin/services/admin";
 import { errorMessage, ApiError } from "@/lib/api/errors";
+import { UploadIcon } from "@/components/ui/Icons";
 
-type FabricFormState = Omit<AdminFabric, "id" | "updatedAt" | "system" | "listed" | "waitingForStock">;
+type PhotoItem = { src: string; alt: string };
 
-// Codes must match the backend's FabricTaxonomy.Seasons.
 const SEASONS = [
   { value: "all-season", ar: "طوال العام", en: "All Seasons" },
   { value: "spring-summer", ar: "ربيعي / صيفي", en: "Spring / Summer" },
   { value: "autumn-winter", ar: "خريفي / شتوي", en: "Autumn / Winter" },
 ];
-
-/** "" -> null so an empty input means "not specified". */
-function toNumberOrNull(value: string): number | null {
-  return value.trim() === "" ? null : Number(value);
-}
 
 const PATTERNS = [
   { value: "plain", ar: "سادة", en: "Plain" },
@@ -27,6 +20,10 @@ const PATTERNS = [
   { value: "stripes", ar: "خطوط", en: "Stripes" },
   { value: "other", ar: "أنماط أخرى", en: "Other Patterns" },
 ];
+
+function toNumberOrNull(value: string): number | null {
+  return value.trim() === "" ? null : Number(value);
+}
 
 interface Props {
   fabric: AdminFabric;
@@ -36,49 +33,98 @@ interface Props {
 
 export default function FabricForm({ fabric, onCancel, onSaved }: Props) {
   const { locale } = useLang();
+  const isAr = locale === "ar";
 
-  const [form, setForm] = useState<FabricFormState>(fabric);
+  const initialPrimary: PhotoItem | null = fabric.primaryPhoto ?? fabric.photos[0] ?? null;
+  const initialHover: PhotoItem | null = fabric.hoverPhoto ?? null;
+  const initialExtraGallery: PhotoItem[] = fabric.photos.filter(
+    (p, idx) => !(idx === 0 && initialPrimary && p.src === initialPrimary.src),
+  );
+
+  const [nameAr, setNameAr] = useState(fabric.nameAr);
+  const [nameEn, setNameEn] = useState(fabric.nameEn);
+  const [descriptionAr, setDescriptionAr] = useState(fabric.descriptionAr);
+  const [descriptionEn, setDescriptionEn] = useState(fabric.descriptionEn);
+  const [color, setColor] = useState(fabric.color);
+  const [colorLabel, setColorLabel] = useState(fabric.colorLabel);
+  const [material, setMaterial] = useState(fabric.material);
+  const [materialLabel, setMaterialLabel] = useState(fabric.materialLabel);
+  const [pattern, setPattern] = useState(fabric.pattern);
+  const [compositionAr, setCompositionAr] = useState(fabric.compositionAr);
+  const [compositionEn, setCompositionEn] = useState(fabric.compositionEn);
+  const [widthCm, setWidthCm] = useState<number | null>(fabric.widthCm);
+  const [weightGsm, setWeightGsm] = useState<number | null>(fabric.weightGsm);
+  const [season, setSeason] = useState<string | null>(fabric.season);
+  const [careAr, setCareAr] = useState(fabric.careAr);
+  const [careEn, setCareEn] = useState(fabric.careEn);
+
+  const [primaryPhoto, setPrimaryPhoto] = useState<PhotoItem | null>(initialPrimary);
+  const [hoverPhoto, setHoverPhoto] = useState<PhotoItem | null>(initialHover);
+  const [hoverSwapEnabled, setHoverSwapEnabled] = useState<boolean>(fabric.hoverSwapEnabled ?? true);
+  const [extraPhotos, setExtraPhotos] = useState<PhotoItem[]>(initialExtraGallery);
+  const [previewHovered, setPreviewHovered] = useState(false);
+
   const [system, setSystem] = useState(fabric.system);
   const [linkSearch, setLinkSearch] = useState("");
   const [candidates, setCandidates] = useState<SystemFabric[]>([]);
   const [linking, setLinking] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
+  const [uploadingSlot, setUploadingSlot] = useState<"primary" | "hover" | "gallery" | null>(null);
   const [error, setError] = useState("");
-  const fileRef = useRef<HTMLInputElement>(null);
 
-  function set<K extends keyof typeof form>(key: K, value: typeof form[K]) {
-    setForm((f) => ({ ...f, [key]: value }));
-  }
-
-  async function uploadPhoto() {
-    const file = fileRef.current?.files?.[0];
-    if (!file) return;
-    setError("");
-    setUploadingIdx(-1);
-    try {
-      const { url } = await adminService.uploadImage(file);
-      set("photos", [...form.photos, { src: url, alt: file.name }]);
-    } catch (err) {
-      setError(errorMessage(err, locale));
-    } finally {
-      setUploadingIdx(null);
-      if (fileRef.current) fileRef.current.value = "";
-    }
-  }
+  const primaryInputRef = useRef<HTMLInputElement>(null);
+  const hoverInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let cancelled = false;
     const timer = setTimeout(() => {
-      adminService.listSystemFabrics(linkSearch || undefined)
-        .then((list) => { if (!cancelled) setCandidates(list); })
-        .catch(() => { if (!cancelled) setCandidates([]); });
+      adminService
+        .listSystemFabrics(linkSearch || undefined)
+        .then((list) => {
+          if (!cancelled) setCandidates(list);
+        })
+        .catch(() => {
+          if (!cancelled) setCandidates([]);
+        });
     }, 250);
-    return () => { cancelled = true; clearTimeout(timer); };
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [linkSearch]);
 
+  async function handleUpload(slot: "primary" | "hover" | "gallery", file: File | undefined) {
+    if (!file) return;
+    setError("");
+    setUploadingSlot(slot);
+    try {
+      const { url } = await adminService.uploadImage(file);
+      const item: PhotoItem = { src: url, alt: file.name };
+      if (slot === "primary") setPrimaryPhoto(item);
+      else if (slot === "hover") setHoverPhoto(item);
+      else setExtraPhotos((prev) => [...prev, item]);
+    } catch (err) {
+      setError(errorMessage(err, locale));
+    } finally {
+      setUploadingSlot(null);
+      if (primaryInputRef.current) primaryInputRef.current.value = "";
+      if (hoverInputRef.current) hoverInputRef.current.value = "";
+      if (galleryInputRef.current) galleryInputRef.current.value = "";
+    }
+  }
+
   async function link(systemFabricId: number | null) {
-    if (systemFabricId === null && !confirm("Unlink this fabric from the shop system? It will disappear from the website.")) return;
+    if (
+      systemFabricId === null &&
+      !confirm(
+        isAr
+          ? "فصل هذا القماش عن نظام المحل؟ سيختفي من الموقع."
+          : "Unlink this fabric from the shop system? It will disappear from the website.",
+      )
+    ) {
+      return;
+    }
     setError("");
     setLinking(true);
     try {
@@ -91,32 +137,38 @@ export default function FabricForm({ fabric, onCancel, onSaved }: Props) {
     }
   }
 
-  function removePhoto(i: number) {
-    set("photos", form.photos.filter((_, idx) => idx !== i));
-  }
-
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-    if (!form.nameEn.trim() && !form.nameAr.trim()) {
-      setError("Please provide at least a name in English or Arabic.");
+    if (!nameEn.trim() && !nameAr.trim()) {
+      setError(isAr ? "يرجى إدخال اسم القماش بالعربية أو الإنجليزية." : "Please provide at least a name in English or Arabic.");
       return;
     }
     setSaving(true);
-    // Pattern labels are owned by the backend; only the code is sent.
-    const payload = {
-      nameAr: form.nameAr, nameEn: form.nameEn,
-      descriptionAr: form.descriptionAr, descriptionEn: form.descriptionEn,
-      color: form.color, colorLabel: form.colorLabel,
-      material: form.material, materialLabel: form.materialLabel,
-      pattern: form.pattern,
-      photos: form.photos,
-      compositionAr: form.compositionAr, compositionEn: form.compositionEn,
-      widthCm: form.widthCm, weightGsm: form.weightGsm, season: form.season,
-      careAr: form.careAr, careEn: form.careEn,
-    };
+    const photos: PhotoItem[] = [...(primaryPhoto ? [primaryPhoto] : []), ...extraPhotos];
     try {
-      await adminService.updateDisplay(fabric.id, payload);
+      await adminService.updateDisplay(fabric.id, {
+        nameAr,
+        nameEn,
+        descriptionAr,
+        descriptionEn,
+        color,
+        colorLabel,
+        material,
+        materialLabel,
+        pattern,
+        photos,
+        primaryPhoto,
+        hoverPhoto,
+        hoverSwapEnabled,
+        compositionAr,
+        compositionEn,
+        widthCm,
+        weightGsm,
+        season,
+        careAr,
+        careEn,
+      });
       onSaved();
     } catch (err) {
       const fieldErrors = err instanceof ApiError ? Object.values(err.fieldErrors).flat() : [];
@@ -126,276 +178,585 @@ export default function FabricForm({ fabric, onCancel, onSaved }: Props) {
     }
   }
 
+  const displayName = (isAr ? nameAr : nameEn) || nameAr || nameEn;
+  const activePreviewSrc =
+    previewHovered && hoverSwapEnabled && hoverPhoto ? hoverPhoto.src : primaryPhoto?.src ?? null;
 
   return (
-    <div style={{ maxWidth: 800, margin: "0 auto", padding: "2rem 1.5rem" }}>
-      <div className="admin-badge" style={{ marginBottom: "1rem" }}>🔒 Admin — Not public</div>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
-        <h1 style={{ color: "var(--fg)", fontSize: "1.4rem", fontWeight: 400 }}>
-          {`${t(locale, "adminEdit")}: ${form.nameEn || form.nameAr}`}
-        </h1>
-        <button onClick={onCancel} style={outlineBtn}>{t(locale, "adminCancel")}</button>
+    <form onSubmit={handleSave} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+      {/* Top Page Header */}
+      <div className="adm-page-head">
+        <div>
+          <h1 className="adm-page-title">
+            {isAr ? `تعديل القماش والصور: ${displayName}` : `Edit Fabric & Photos: ${displayName}`}
+          </h1>
+          <p className="adm-page-sub">
+            {isAr
+              ? `الأقمشة والمخزون › تعديل العرض والصور • ${system ? `مرتبط بنظام المحل (${system.sku})` : "غير مرتبط بنظام المحل"}`
+              : `Fabrics & Inventory › Edit Display & Photos • ${system ? `Linked (${system.sku})` : "Not linked"}`}
+          </p>
+        </div>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <button type="button" onClick={onCancel} className="adm-pill-btn">
+            {isAr ? "إلغاء" : "Cancel"}
+          </button>
+          <button type="submit" disabled={saving} className="adm-pill-btn adm-pill-btn--primary">
+            {saving ? (isAr ? "جارٍ الحفظ..." : "Saving...") : (isAr ? "حفظ التعديلات" : "Save Changes")}
+          </button>
+        </div>
       </div>
 
-      <form onSubmit={handleSave} style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
-        {/* Names */}
-        <Section label="Names">
-          <Row>
-            <Field label="Name (English)" value={form.nameEn} onChange={(v) => set("nameEn", v)} />
-            <Field label="الاسم بالعربية" value={form.nameAr} onChange={(v) => set("nameAr", v)} dir="rtl" />
-          </Row>
-        </Section>
+      {error && (
+        <div role="alert" className="adm-login__error-box" style={{ marginBottom: 0 }}>
+          <span>{error}</span>
+        </div>
+      )}
 
-        {/* Descriptions */}
-        <Section label="Descriptions">
-          <Field label="Description (English)" value={form.descriptionEn} onChange={(v) => set("descriptionEn", v)} multiline />
-          <Field label="الوصف بالعربية" value={form.descriptionAr} onChange={(v) => set("descriptionAr", v)} multiline dir="rtl" />
-        </Section>
-
-        {/* Shop system link: price, stock, category and listing are read-only here */}
-        <Section label="From the shop system (read-only)">
-          {system ? (
-            <>
-              <Row>
-                <Info label="Shop fabric" value={`${system.name} (${system.sku})`} />
-                <Info label="Category" value={system.typeName || "Other"} />
-              </Row>
-              <Row>
-                <Info label="Price per metre" value={system.pricePerMeter > 0 ? `${system.pricePerMeter} EGP` : "Price on request"} />
-                <Info label="Available" value={`${system.availableMeters} m`} />
-              </Row>
-              <Info
-                label="On the website"
-                value={system.listed
-                  ? "Yes"
-                  : system.isArchived
-                    ? "No: archived in the shop system"
-                    : "No: turn on \"Show on website\" for this fabric in the shop system"}
-              />
-              <p style={{ color: "var(--fg-muted)", fontSize: "0.78rem" }}>
-                Change price, stock or category from the shop system. The website updates within seconds.
-              </p>
-            </>
-          ) : (
-            <p style={{ color: "var(--color-warning)", fontSize: "0.85rem" }}>
-              Not linked to a shop fabric yet, so customers cannot see it. Pick the matching shop fabric below.
+      {/* Primary + Hover Photo Card */}
+      <section className="adm-card" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
+          <div>
+            <h2 style={{ fontSize: 17, fontWeight: 700, color: "var(--fg)", marginBottom: 4 }}>
+              {isAr ? "صور القماش على الموقع (الصورة الأساسية + صورة التمرير)" : "Website Fabric Photos (Primary + Hover)"}
+            </h2>
+            <p style={{ fontSize: 13, color: "var(--fg-muted)" }}>
+              {isAr
+                ? "تظهر الصورة الأساسية في بطاقة القماش، وتتبدل تلقائياً إلى صورة التمرير عند وقوف العميل بالماوس عليها."
+                : "The Primary Photo appears by default on storefront cards and swaps smoothly to the Hover Photo on mouse hover."}
             </p>
-          )}
-          <div>
-            <label style={labelStyle}>{system ? "Link to a different shop fabric" : "Link to a shop fabric"}</label>
-            <input type="search" placeholder="Search by name or code" value={linkSearch}
-              onChange={(e) => setLinkSearch(e.target.value)} style={{ ...inputStyle, marginBottom: "0.5rem" }} />
-            <div style={{ maxHeight: 180, overflowY: "auto", border: "1px solid var(--border)", borderRadius: "var(--radius-sm)" }}>
-              {candidates.filter((c) => c.id !== system?.id).map((c) => (
-                <div key={c.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", padding: "0.4rem 0.6rem", borderBottom: "1px solid var(--border)" }}>
-                  <span style={{ color: "var(--fg-body)", fontSize: "0.82rem" }}>
-                    {c.name} <span style={{ color: "var(--fg-muted)" }}>· {c.sku} · {c.availableMeters} m{c.linkedFabricId ? ` · linked to ${c.linkedFabricId}` : ""}</span>
-                  </span>
-                  <button type="button" disabled={linking} onClick={() => link(c.id)} style={goldBtnSmall}>Link</button>
-                </div>
-              ))}
-              {candidates.length === 0 && <p style={{ color: "var(--fg-muted)", fontSize: "0.8rem", padding: "0.5rem" }}>No shop fabrics found.</p>}
+          </div>
+
+          <div
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 10,
+              padding: "8px 14px",
+              borderRadius: 999,
+              border: "1px solid var(--border-subtle)",
+              background: "var(--bg)",
+            }}
+          >
+            <span style={{ fontSize: 13, color: "var(--fg)", fontWeight: 500 }}>
+              {isAr ? "تفعيل التبديل عند التمرير" : "Enable Hover Swap"}
+            </span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={hoverSwapEnabled}
+              data-checked={hoverSwapEnabled}
+              onClick={() => setHoverSwapEnabled((v) => !v)}
+              className="adm-switch"
+              aria-label={isAr ? "تفعيل التبديل عند التمرير" : "Enable hover swap"}
+            >
+              <span className="adm-switch__thumb" />
+            </button>
+          </div>
+        </div>
+
+        {/* 3-Column Photo Grid */}
+        <div className="adm-photo-grid">
+          {/* Slot 1: Primary Photo */}
+          <div className="adm-photo-slot">
+            <div className="adm-photo-frame">
+              <span className="adm-photo-frame__badge adm-pill-btn adm-pill-btn--primary adm-pill-btn--sm" style={{ pointerEvents: "none", minHeight: 26, fontSize: 11.5 }}>
+                {isAr ? "الصورة الأساسية" : "Primary Photo"}
+              </span>
+              {primaryPhoto ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img src={primaryPhoto.src} alt={primaryPhoto.alt || displayName} />
+              ) : (
+                <span style={{ fontSize: 13, color: "var(--fg-muted)", padding: 16, textAlign: "center" }}>
+                  {isAr ? "صورة القماش المنسدل (الأساسية)" : "Draped fabric image (Primary)"}
+                </span>
+              )}
             </div>
-            {system && (
-              <button type="button" disabled={linking} onClick={() => link(null)} style={{ ...outlineBtn, marginTop: "0.5rem", color: "var(--color-error)", borderColor: "var(--color-error)" }}>
-                Unlink
+            <div>
+              <div style={{ fontSize: 14.5, fontWeight: 700, color: "var(--fg)", marginBottom: 4 }}>
+                {isAr ? "الصورة الأساسية" : "Primary Photo"}
+              </div>
+              <p style={{ fontSize: 12.5, color: "var(--fg-muted)", lineHeight: 1.55 }}>
+                {isAr
+                  ? "الصورة الرئيسية التي تظهر أولاً في صفحة الأقمشة والسلة — مقاس مفضل 800×1000"
+                  : "Main photo shown first in the catalog & cart — recommended 800×1000."}
+              </p>
+            </div>
+            <div style={{ display: "flex", gap: 8, marginTop: "auto" }}>
+              <input
+                ref={primaryInputRef}
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={(e) => handleUpload("primary", e.target.files?.[0])}
+              />
+              <button
+                type="button"
+                disabled={uploadingSlot !== null}
+                onClick={() => primaryInputRef.current?.click()}
+                className="adm-pill-btn adm-pill-btn--sm"
+                style={{ flex: 1 }}
+              >
+                <UploadIcon size={15} />
+                <span>
+                  {uploadingSlot === "primary"
+                    ? (isAr ? "جارٍ الرفع..." : "Uploading...")
+                    : (isAr ? "تغيير الصورة الأساسية" : "Upload Primary")}
+                </span>
               </button>
-            )}
-          </div>
-        </Section>
-
-        {/* Pattern */}
-        <Section label="Pattern">
-          <div>
-            <label style={labelStyle}>Pattern</label>
-            <select value={form.pattern} onChange={(e) => {
-              const p = PATTERNS.find((x) => x.value === e.target.value)!;
-              set("pattern", p.value);
-              set("patternLabel", { ar: p.ar, en: p.en });
-            }} style={inputStyle}>
-              {PATTERNS.map((p) => <option key={p.value} value={p.value}>{p.en}</option>)}
-            </select>
-          </div>
-        </Section>
-
-        {/* Color & Material */}
-        <Section label="Colour & Material">
-          <Row>
-            <div>
-              <Field label="Colour (e.g. navy)" value={form.color} onChange={(v) => set("color", v)} />
-              <Row>
-                <Field label="Label EN" value={form.colorLabel.en} onChange={(v) => set("colorLabel", { ...form.colorLabel, en: v })} />
-                <Field label="التسمية AR" value={form.colorLabel.ar} onChange={(v) => set("colorLabel", { ...form.colorLabel, ar: v })} dir="rtl" />
-              </Row>
-            </div>
-            <div>
-              <Field label="Material (e.g. wool)" value={form.material} onChange={(v) => set("material", v)} />
-              <Row>
-                <Field label="Label EN" value={form.materialLabel.en} onChange={(v) => set("materialLabel", { ...form.materialLabel, en: v })} />
-                <Field label="التسمية AR" value={form.materialLabel.ar} onChange={(v) => set("materialLabel", { ...form.materialLabel, ar: v })} dir="rtl" />
-              </Row>
-            </div>
-          </Row>
-        </Section>
-
-        {/* Specifications — shown on the product page only when filled in */}
-        <Section label="Specifications (optional — leave empty if unknown)">
-          <Row>
-            <Field label="Composition (e.g. 100% Wool, Super 120s)" value={form.compositionEn} onChange={(v) => set("compositionEn", v)} />
-            <Field label="التركيب" value={form.compositionAr} onChange={(v) => set("compositionAr", v)} dir="rtl" />
-          </Row>
-          <Row>
-            <div>
-              <label style={labelStyle}>Width (cm)</label>
-              <input type="number" min={50} max={400} step={1} value={form.widthCm ?? ""}
-                onChange={(e) => set("widthCm", toNumberOrNull(e.target.value))} style={inputStyle} />
-            </div>
-            <div>
-              <label style={labelStyle}>Weight (g per metre)</label>
-              <input type="number" min={50} max={1500} step={1} value={form.weightGsm ?? ""}
-                onChange={(e) => set("weightGsm", toNumberOrNull(e.target.value))} style={inputStyle} />
-            </div>
-          </Row>
-          <div>
-            <label style={labelStyle}>Season</label>
-            <select value={form.season ?? ""} onChange={(e) => set("season", e.target.value || null)} style={inputStyle}>
-              <option value="">Not specified</option>
-              {SEASONS.map((x) => <option key={x.value} value={x.value}>{x.en} — {x.ar}</option>)}
-            </select>
-          </div>
-          <Row>
-            <Field label="Care (e.g. Dry clean only)" value={form.careEn} onChange={(v) => set("careEn", v)} />
-            <Field label="العناية" value={form.careAr} onChange={(v) => set("careAr", v)} dir="rtl" />
-          </Row>
-        </Section>
-
-        {/* Photos */}
-        <Section label="Photos (first = draped/card, second = mannequin/hover)">
-          <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", marginBottom: "0.75rem" }}>
-            {form.photos.map((ph, i) => (
-              <div key={i} style={{ position: "relative", width: 90, height: 112 }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={ph.src} alt={ph.alt} style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "var(--radius-sm)", border: "1px solid var(--border)" }} />
+              {primaryPhoto && (
                 <button
                   type="button"
-                  onClick={() => removePhoto(i)}
+                  onClick={() => setPrimaryPhoto(null)}
+                  className="adm-pill-btn adm-pill-btn--sm adm-pill-btn--danger"
+                >
+                  {isAr ? "حذف" : "Remove"}
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Slot 2: Hover Photo */}
+          <div className="adm-photo-slot">
+            <div className="adm-photo-frame">
+              <span className="adm-photo-frame__badge adm-status adm-status--warning">
+                {isAr ? "عند التمرير" : "On Hover"}
+              </span>
+              {hoverPhoto ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img src={hoverPhoto.src} alt={hoverPhoto.alt || displayName} />
+              ) : (
+                <span style={{ fontSize: 13, color: "var(--fg-muted)", padding: 16, textAlign: "center" }}>
+                  {isAr ? "صورة مقرّبة أو على المانيكان" : "Close-up or mannequin hover photo"}
+                </span>
+              )}
+            </div>
+            <div>
+              <div style={{ fontSize: 14.5, fontWeight: 700, color: "var(--fg)", marginBottom: 4 }}>
+                {isAr ? "صورة عند التمرير" : "Hover Photo"}
+              </div>
+              <p style={{ fontSize: 12.5, color: "var(--fg-muted)", lineHeight: 1.55 }}>
+                {isAr
+                  ? "تظهر عند الوقوف بالماوس على بطاقة القماش — يفضل صورة على المانيكان أو تفاصيل النسيج"
+                  : "Shown when hovering over the fabric card — mannequin or texture close-up works best."}
+              </p>
+            </div>
+            <div style={{ display: "flex", gap: 8, marginTop: "auto" }}>
+              <input
+                ref={hoverInputRef}
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={(e) => handleUpload("hover", e.target.files?.[0])}
+              />
+              <button
+                type="button"
+                disabled={uploadingSlot !== null}
+                onClick={() => hoverInputRef.current?.click()}
+                className="adm-pill-btn adm-pill-btn--sm"
+                style={{ flex: 1 }}
+              >
+                <UploadIcon size={15} />
+                <span>
+                  {uploadingSlot === "hover"
+                    ? (isAr ? "جارٍ الرفع..." : "Uploading...")
+                    : (isAr ? "تغيير صورة التمرير" : "Upload Hover")}
+                </span>
+              </button>
+              {hoverPhoto && (
+                <button
+                  type="button"
+                  onClick={() => setHoverPhoto(null)}
+                  className="adm-pill-btn adm-pill-btn--sm adm-pill-btn--danger"
+                >
+                  {isAr ? "حذف" : "Remove"}
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Slot 3: Live Storefront Preview */}
+          <div className="adm-photo-slot">
+            <div style={{ fontSize: 13.5, fontWeight: 700, color: "var(--fg)" }}>
+              {isAr ? "معاينة سريعة في المتجر" : "Live Storefront Preview"}
+            </div>
+            <div className="adm-live-preview-pair">
+              <div className="adm-live-preview-box">
+                {primaryPhoto ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img src={primaryPhoto.src} alt="" />
+                ) : (
+                  <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, color: "var(--fg-muted)" }}>
+                    —
+                  </div>
+                )}
+                <span className="adm-live-preview-box__label">{isAr ? "العادي" : "Default"}</span>
+              </div>
+
+              <div
+                className="adm-live-preview-box"
+                onMouseEnter={() => setPreviewHovered(true)}
+                onMouseLeave={() => setPreviewHovered(false)}
+                title={isAr ? "مرر الماوس لتجربة التبديل" : "Hover to test swap"}
+              >
+                {hoverSwapEnabled && hoverPhoto ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img src={activePreviewSrc ?? hoverPhoto.src} alt="" />
+                ) : primaryPhoto ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img src={primaryPhoto.src} alt="" style={{ opacity: 0.7 }} />
+                ) : (
+                  <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, color: "var(--fg-muted)" }}>
+                    —
+                  </div>
+                )}
+                <span className="adm-live-preview-box__label">{isAr ? "عند التمرير" : "Hover"}</span>
+              </div>
+            </div>
+
+            <div style={{ marginTop: 4 }}>
+              <div style={{ fontSize: 14, fontWeight: 700, color: "var(--fg)" }}>{displayName}</div>
+              <div style={{ fontSize: 12, color: "var(--fg-muted)", marginTop: 3 }}>
+                {system && system.pricePerMeter > 0
+                  ? `${formatPrice(system.pricePerMeter, locale)} / ${isAr ? "متر" : "m"}`
+                  : (isAr ? "السعر عند الاستفسار" : "Price on inquiry")}
+                {" • "}
+                {system?.typeName || (isAr ? "أقمشة" : "Fabric")}
+                {" • "}
+                {isAr ? materialLabel.ar || material : materialLabel.en || material}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Additional Gallery Bar */}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 12,
+            flexWrap: "wrap",
+            padding: "12px 16px",
+            borderRadius: 14,
+            background: "var(--bg)",
+            border: "1px solid var(--border-subtle)",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            <span style={{ fontSize: 13, color: "var(--fg-muted)" }}>
+              {isAr
+                ? `صور المعرض الإضافية (تظهر داخل صفحة تفاصيل القماش): ${extraPhotos.length} صورة مرفوعة`
+                : `Additional gallery photos (product detail page): ${extraPhotos.length} uploaded`}
+            </span>
+            {extraPhotos.map((ph, idx) => (
+              <div key={`${ph.src}-${idx}`} style={{ position: "relative", width: 44, height: 54 }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={ph.src}
+                  alt={ph.alt}
+                  style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 8, border: "1px solid var(--border-subtle)" }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setExtraPhotos((prev) => prev.filter((_, i) => i !== idx))}
+                  aria-label={isAr ? "حذف الصورة" : "Remove photo"}
                   style={{
-                    position: "absolute", top: -6, right: -6,
-                    background: "var(--color-error-solid)", border: "none", color: "var(--paper)",
-                    borderRadius: "50%", width: 20, height: 20,
-                    cursor: "pointer", fontSize: "0.7rem",
-                    display: "flex", alignItems: "center", justifyContent: "center",
+                    position: "absolute",
+                    top: -6,
+                    insetInlineEnd: -6,
+                    width: 18,
+                    height: 18,
+                    borderRadius: "50%",
+                    border: 0,
+                    background: "var(--color-error-solid)",
+                    color: "var(--paper)",
+                    fontSize: 10,
+                    cursor: "pointer",
                   }}
-                >✕</button>
-                <p style={{ fontSize: "0.65rem", color: "var(--fg-muted)", textAlign: "center" }}>
-                  {i === 0 ? "Draped" : i === 1 ? "Mannequin" : `Photo ${i+1}`}
-                </p>
+                >
+                  ✕
+                </button>
               </div>
             ))}
           </div>
-          <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
-            <input ref={fileRef} type="file" accept="image/*" style={{ color: "var(--fg-muted)", fontSize: "0.82rem" }} />
-            <button type="button" onClick={uploadPhoto} disabled={uploadingIdx !== null} style={goldBtnSmall}>
-              {uploadingIdx !== null ? "Uploading…" : "Upload Photo"}
+
+          <div>
+            <input
+              ref={galleryInputRef}
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={(e) => handleUpload("gallery", e.target.files?.[0])}
+            />
+            <button
+              type="button"
+              disabled={uploadingSlot !== null}
+              onClick={() => galleryInputRef.current?.click()}
+              className="adm-pill-btn adm-pill-btn--sm"
+            >
+              {uploadingSlot === "gallery"
+                ? (isAr ? "جارٍ الرفع..." : "Uploading...")
+                : (isAr ? "+ إضافة صورة للمعرض الإضافي" : "+ Add Gallery Photo")}
             </button>
           </div>
-        </Section>
-
-        {error && <p style={{ color: "var(--color-error)" }}>{error}</p>}
-
-        <div style={{ display: "flex", gap: "1rem", justifyContent: "flex-end" }}>
-          <button type="button" onClick={onCancel} style={outlineBtn}>{t(locale, "adminCancel")}</button>
-          <button type="submit" disabled={saving} style={goldBtn}>
-            {saving ? t(locale, "loading") : t(locale, "adminSave")}
-          </button>
         </div>
-      </form>
-    </div>
+      </section>
+
+      {/* Bottom 2-Column Details */}
+      <div className="adm-form-2col">
+        {/* Display Names, Descriptions & Specs */}
+        <section className="adm-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <h2 style={{ fontSize: 16, fontWeight: 700, color: "var(--fg)" }}>
+            {isAr ? "الاسم والوصف المعروض للعملاء" : "Customer-Facing Display Details"}
+          </h2>
+
+          <div className="adm-field-row">
+            <div>
+              <label className="adm-label">{isAr ? "الاسم بالعربية" : "Arabic Name"}</label>
+              <input className="adm-input" dir="rtl" value={nameAr} onChange={(e) => setNameAr(e.target.value)} />
+            </div>
+            <div>
+              <label className="adm-label">{isAr ? "الاسم بالإنجليزية" : "English Name"}</label>
+              <input className="adm-input" dir="ltr" value={nameEn} onChange={(e) => setNameEn(e.target.value)} />
+            </div>
+          </div>
+
+          <div>
+            <label className="adm-label">{isAr ? "الوصف بالعربية" : "Arabic Description"}</label>
+            <textarea className="adm-textarea" dir="rtl" value={descriptionAr} onChange={(e) => setDescriptionAr(e.target.value)} />
+          </div>
+          <div>
+            <label className="adm-label">{isAr ? "الوصف بالإنجليزية" : "English Description"}</label>
+            <textarea className="adm-textarea" dir="ltr" value={descriptionEn} onChange={(e) => setDescriptionEn(e.target.value)} />
+          </div>
+
+          <div className="adm-field-row">
+            <div>
+              <label className="adm-label">{isAr ? "كود اللون" : "Color Code"}</label>
+              <input className="adm-input" dir="ltr" value={color} onChange={(e) => setColor(e.target.value)} />
+            </div>
+            <div>
+              <label className="adm-label">{isAr ? "كود الخامة" : "Material Code"}</label>
+              <input className="adm-input" dir="ltr" value={material} onChange={(e) => setMaterial(e.target.value)} />
+            </div>
+          </div>
+
+          <div className="adm-field-row">
+            <div>
+              <label className="adm-label">{isAr ? "اسم اللون (عربي)" : "Color Label (AR)"}</label>
+              <input className="adm-input" dir="rtl" value={colorLabel.ar} onChange={(e) => setColorLabel({ ...colorLabel, ar: e.target.value })} />
+            </div>
+            <div>
+              <label className="adm-label">{isAr ? "اسم اللون (إنجليزي)" : "Color Label (EN)"}</label>
+              <input className="adm-input" dir="ltr" value={colorLabel.en} onChange={(e) => setColorLabel({ ...colorLabel, en: e.target.value })} />
+            </div>
+          </div>
+
+          <div className="adm-field-row">
+            <div>
+              <label className="adm-label">{isAr ? "اسم الخامة (عربي)" : "Material Label (AR)"}</label>
+              <input className="adm-input" dir="rtl" value={materialLabel.ar} onChange={(e) => setMaterialLabel({ ...materialLabel, ar: e.target.value })} />
+            </div>
+            <div>
+              <label className="adm-label">{isAr ? "اسم الخامة (إنجليزي)" : "Material Label (EN)"}</label>
+              <input className="adm-input" dir="ltr" value={materialLabel.en} onChange={(e) => setMaterialLabel({ ...materialLabel, en: e.target.value })} />
+            </div>
+          </div>
+
+          <div className="adm-field-row">
+            <div>
+              <label className="adm-label">{isAr ? "النمط" : "Pattern"}</label>
+              <select className="adm-select" value={pattern} onChange={(e) => setPattern(e.target.value)}>
+                {PATTERNS.map((p) => (
+                  <option key={p.value} value={p.value}>
+                    {isAr ? `${p.ar} (${p.en})` : `${p.en} (${p.ar})`}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="adm-label">{isAr ? "الموسم" : "Season"}</label>
+              <select className="adm-select" value={season ?? ""} onChange={(e) => setSeason(e.target.value || null)}>
+                <option value="">{isAr ? "غير محدد" : "Not specified"}</option>
+                {SEASONS.map((s) => (
+                  <option key={s.value} value={s.value}>
+                    {isAr ? `${s.ar} (${s.en})` : `${s.en} (${s.ar})`}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="adm-field-row">
+            <div>
+              <label className="adm-label">{isAr ? "التركيب (عربي)" : "Composition (AR)"}</label>
+              <input className="adm-input" dir="rtl" value={compositionAr} onChange={(e) => setCompositionAr(e.target.value)} />
+            </div>
+            <div>
+              <label className="adm-label">{isAr ? "التركيب (إنجليزي)" : "Composition (EN)"}</label>
+              <input className="adm-input" dir="ltr" value={compositionEn} onChange={(e) => setCompositionEn(e.target.value)} />
+            </div>
+          </div>
+
+          <div className="adm-field-row">
+            <div>
+              <label className="adm-label">{isAr ? "العرض (سم)" : "Width (cm)"}</label>
+              <input
+                type="number"
+                min={50}
+                max={400}
+                className="adm-input"
+                value={widthCm ?? ""}
+                onChange={(e) => setWidthCm(toNumberOrNull(e.target.value))}
+              />
+            </div>
+            <div>
+              <label className="adm-label">{isAr ? "الوزن (جم/م)" : "Weight (g/m)"}</label>
+              <input
+                type="number"
+                min={50}
+                max={1500}
+                className="adm-input"
+                value={weightGsm ?? ""}
+                onChange={(e) => setWeightGsm(toNumberOrNull(e.target.value))}
+              />
+            </div>
+          </div>
+
+          <div className="adm-field-row">
+            <div>
+              <label className="adm-label">{isAr ? "العناية (عربي)" : "Care (AR)"}</label>
+              <input className="adm-input" dir="rtl" value={careAr} onChange={(e) => setCareAr(e.target.value)} />
+            </div>
+            <div>
+              <label className="adm-label">{isAr ? "العناية (إنجليزي)" : "Care (EN)"}</label>
+              <input className="adm-input" dir="ltr" value={careEn} onChange={(e) => setCareEn(e.target.value)} />
+            </div>
+          </div>
+        </section>
+
+        {/* Read-Only Shop System Data & Linking */}
+        <section className="adm-card" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+            <h2 style={{ fontSize: 16, fontWeight: 700, color: "var(--fg)" }}>
+              {isAr ? "بيانات نظام المحل (للقراءة فقط)" : "Shop System Data (Read-Only)"}
+            </h2>
+            {system?.listed ? (
+              <span className="adm-status adm-status--success">{isAr ? "معروض بالموقع" : "Listed"}</span>
+            ) : (
+              <span className="adm-status adm-status--warning">{isAr ? "غير معروض" : "Not Listed"}</span>
+            )}
+          </div>
+
+          {system ? (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10 }}>
+              <div className="adm-card adm-card--compact" style={{ background: "var(--bg)" }}>
+                <div style={{ fontSize: 11.5, color: "var(--fg-muted)" }}>{isAr ? "كود النظام" : "SKU"}</div>
+                <div style={{ fontSize: 14, fontWeight: 700, color: "var(--fg)", marginTop: 4, direction: "ltr" }}>
+                  {system.sku}
+                </div>
+              </div>
+              <div className="adm-card adm-card--compact" style={{ background: "var(--bg)" }}>
+                <div style={{ fontSize: 11.5, color: "var(--fg-muted)" }}>{isAr ? "السعر / متر" : "Price / m"}</div>
+                <div style={{ fontSize: 14, fontWeight: 700, color: "var(--fg)", marginTop: 4 }}>
+                  {system.pricePerMeter > 0 ? formatPrice(system.pricePerMeter, locale) : (isAr ? "عند الاستفسار" : "On inquiry")}
+                </div>
+              </div>
+              <div className="adm-card adm-card--compact" style={{ background: "var(--bg)" }}>
+                <div style={{ fontSize: 11.5, color: "var(--fg-muted)" }}>{isAr ? "المتاح" : "Available"}</div>
+                <div style={{ fontSize: 14, fontWeight: 700, color: system.availableMeters > 0 ? "var(--fg)" : "var(--color-error)", marginTop: 4 }}>
+                  {system.availableMeters} {isAr ? "متر" : "m"}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="adm-login__lockout-note" style={{ marginTop: 0, textAlign: "start" }}>
+              {isAr
+                ? "هذا القماش غير مرتبط بقماش في نظام المحل بعد، لذلك لا يظهر للعملاء. اختر القماش المطابق أدناه."
+                : "Not linked to a shop fabric yet, so customers cannot see it. Pick the matching shop fabric below."}
+            </div>
+          )}
+
+          <p style={{ fontSize: 12.5, color: "var(--fg-muted)", lineHeight: 1.6 }}>
+            {isAr
+              ? "يتم تعديل السعر والمخزون والتصنيف وحالة الإظهار من نظام المحل مباشرة، وتتحدث تلقائياً على الموقع."
+              : "Price, stock, category, and visibility are managed directly in the shop system and sync automatically."}
+          </p>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <label className="adm-label">
+              {system
+                ? (isAr ? "ربط بقماش آخر من نظام المحل" : "Link to a different shop fabric")
+                : (isAr ? "ربط بقماش من نظام المحل" : "Link to a shop fabric")}
+            </label>
+            <input
+              type="search"
+              className="adm-input"
+              placeholder={isAr ? "ابحث بالاسم أو الكود..." : "Search by name or SKU..."}
+              value={linkSearch}
+              onChange={(e) => setLinkSearch(e.target.value)}
+            />
+            <div
+              style={{
+                maxHeight: 220,
+                overflowY: "auto",
+                borderRadius: 12,
+                border: "1px solid var(--border-subtle)",
+                background: "var(--bg)",
+              }}
+            >
+              {candidates
+                .filter((c) => c.id !== system?.id)
+                .map((c) => (
+                  <div
+                    key={c.id}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 10,
+                      padding: "10px 12px",
+                      borderBottom: "1px solid var(--border-subtle)",
+                    }}
+                  >
+                    <div style={{ fontSize: 13 }}>
+                      <div style={{ color: "var(--fg)", fontWeight: 500 }}>{c.name}</div>
+                      <div style={{ color: "var(--fg-muted)", fontSize: 11.5 }}>
+                        {c.sku} • {c.availableMeters} {isAr ? "م" : "m"}
+                        {c.linkedFabricId ? ` • ${isAr ? "مرتبط بـ" : "linked to"} ${c.linkedFabricId}` : ""}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={linking}
+                      onClick={() => link(c.id)}
+                      className="adm-pill-btn adm-pill-btn--primary adm-pill-btn--sm"
+                    >
+                      {isAr ? "ربط" : "Link"}
+                    </button>
+                  </div>
+                ))}
+              {candidates.length === 0 && (
+                <p style={{ padding: 14, fontSize: 12.5, color: "var(--fg-muted)", textAlign: "center" }}>
+                  {isAr ? "لا توجد أقمشة مطابقة في نظام المحل." : "No matching shop fabrics found."}
+                </p>
+              )}
+            </div>
+
+            {system && (
+              <button
+                type="button"
+                disabled={linking}
+                onClick={() => link(null)}
+                className="adm-pill-btn adm-pill-btn--danger adm-pill-btn--sm"
+                style={{ alignSelf: "flex-start" }}
+              >
+                {isAr ? "فصل الارتباط بنظام المحل" : "Unlink from Shop System"}
+              </button>
+            )}
+          </div>
+        </section>
+      </div>
+    </form>
   );
 }
-
-function Section({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div style={{
-      backgroundColor: "var(--bg-card)",
-      border: "1px solid var(--border)",
-      borderRadius: "var(--radius-md)",
-      padding: "1.25rem",
-    }}>
-      <h3 style={{ color: "var(--fg-muted)", fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: "1rem" }}>{label}</h3>
-      <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>{children}</div>
-    </div>
-  );
-}
-
-function Info({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <span style={labelStyle}>{label}</span>
-      <span style={{ color: "var(--fg-body)", fontSize: "0.9rem" }}>{value}</span>
-    </div>
-  );
-}
-
-function Row({ children }: { children: React.ReactNode }) {
-  return <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>{children}</div>;
-}
-
-function Field({ label, value, onChange, multiline, dir }: {
-  label: string; value: string; onChange: (v: string) => void;
-  multiline?: boolean; dir?: string;
-}) {
-  const style: React.CSSProperties = { ...inputStyle, direction: dir as "rtl" | "ltr" | undefined };
-  return (
-    <div>
-      <label style={labelStyle}>{label}</label>
-      {multiline
-        ? <textarea value={value} onChange={(e) => onChange(e.target.value)} style={{ ...style, minHeight: 72, resize: "vertical" }} />
-        : <input type="text" value={value} onChange={(e) => onChange(e.target.value)} style={style} />}
-    </div>
-  );
-}
-
-const labelStyle: React.CSSProperties = {
-  display: "block",
-  color: "var(--fg-muted)",
-  fontSize: "0.75rem",
-  textTransform: "uppercase",
-  letterSpacing: "0.07em",
-  marginBottom: "0.25rem",
-};
-
-const inputStyle: React.CSSProperties = {
-  width: "100%",
-  background: "var(--bg)",
-  border: "1px solid var(--border)",
-  color: "var(--fg-body)",
-  borderRadius: "var(--radius-sm)",
-  padding: "0.5rem 0.7rem",
-  fontSize: "0.88rem",
-};
-
-const goldBtn: React.CSSProperties = {
-  background: "var(--action-bg)",
-  color: "var(--action-fg)",
-  border: "none",
-  borderRadius: "var(--radius-sm)",
-  padding: "0.7rem 1.5rem",
-  cursor: "pointer",
-  fontWeight: 700,
-  fontSize: "0.9rem",
-  whiteSpace: "nowrap",
-};
-
-const goldBtnSmall: React.CSSProperties = { ...goldBtn, padding: "0.4rem 0.9rem", fontSize: "0.8rem" };
-
-const outlineBtn: React.CSSProperties = {
-  background: "none",
-  border: "1px solid var(--border)",
-  color: "var(--fg-muted)",
-  borderRadius: "var(--radius-sm)",
-  padding: "0.5rem 1rem",
-  cursor: "pointer",
-  fontSize: "0.85rem",
-  whiteSpace: "nowrap",
-};
