@@ -68,7 +68,7 @@
   --card-gap: clamp(16px, 1.6vw, 20px);
   --card-pad: clamp(20px, 2vw, 24px);
 
-  /* ── Type (Richard James / Montserrat + Tajawal Arabic) ── */
+  /* ── Type (Playfair Display + Tajawal Arabic) ── */
   --w-light: 300;
   --w-regular: 400;
   --w-medium: 500;
@@ -157,7 +157,7 @@ blockquote {
 .ds-section-tight { padding-block: calc(var(--section-y) * 0.6); }
 
 /* ==========================================================
-   TYPOGRAPHY (Richard James / Montserrat + Tajawal Arabic)
+   TYPOGRAPHY (Playfair Display + Tajawal Arabic)
    ========================================================== */
 .ds-hero-title {
   font-size: var(--t-hero);
@@ -167,9 +167,9 @@ blockquote {
   letter-spacing: normal;
 }
 html[lang="en"] .ds-hero-title {
-  font-weight: var(--w-light);
-  letter-spacing: 0.04em;
-  line-height: 1.12;
+  font-weight: var(--w-regular);
+  letter-spacing: 0.01em;
+  line-height: 1.1;
 }
 .ds-hero-title .line { display: block; }
 
@@ -182,9 +182,9 @@ html[lang="en"] .ds-hero-title {
 }
 html[lang="en"] .ds-section-title {
   font-weight: var(--w-regular);
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  line-height: 1.24;
+  line-height: 1.22;
 }
 .ds-section-title .line { display: block; }
 
@@ -195,9 +195,9 @@ html[lang="en"] .ds-section-title {
   color: var(--text-strong);
 }
 html[lang="en"] .ds-card-title {
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: var(--w-medium);
-  letter-spacing: 0.08em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   line-height: 1.4;
 }
@@ -216,7 +216,7 @@ html[lang="en"] .ds-card-title {
 html[lang="en"] .ds-label {
   font-size: 11px;
   font-weight: var(--w-medium);
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 .ds-price {
@@ -225,17 +225,17 @@ html[lang="en"] .ds-label {
   font-weight: var(--w-medium);
   color: var(--price);
   font-variant-numeric: lining-nums tabular-nums;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
 }
 .ds-stat {
   font-family: var(--font-num);
   font-size: var(--t-stat);
   line-height: 1;
-  font-weight: var(--w-light);
+  font-weight: var(--w-regular);
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-/* The accent word: Arabic = Tajawal bold + accent colour. English = Montserrat semibold (Savile Row clean sans). */
+/* The accent word: Arabic = Tajawal bold + accent colour. English = Playfair Display italic. */
 .accent-word {
   font-weight: var(--w-bold);
   color: var(--accent-word);
@@ -243,8 +243,8 @@ html[lang="en"] .ds-label {
 }
 html[lang="en"] .accent-word {
   font-family: var(--font-en);
-  font-style: normal;
-  font-weight: var(--w-semibold);
+  font-style: italic;
+  font-weight: var(--w-medium);
 }
 /* On photos the accent is the existing warm beige (#D6D0BC) in both themes, readable over the dark scrim. */
 .on-image .accent-word { color: #D6D0BC; }

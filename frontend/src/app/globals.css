@@ -6,7 +6,7 @@
 
 @import "tailwindcss";
 
-/* ── TAJAWAL FONTS (Self-hosted woff2 — Arabic script only; Latin & digits use Montserrat) ── */
+/* ── TAJAWAL FONTS (Self-hosted woff2 — Arabic script only; Latin & digits use Playfair Display) ── */
 @font-face {
   font-family: 'Tajawal';
   font-style: normal;
@@ -83,11 +83,11 @@
   --radius-lg: 14px;
 
   /* ── FONT FAMILIES ─────────────────────────────────────── */
-  /* Montserrat leads both stacks so English copy and ALL Western digits (0-9) render in Montserrat;
+  /* Playfair Display leads both stacks so English copy and ALL Western digits (0-9) render in Playfair Display;
      Tajawal is scoped strictly to Arabic unicode ranges so Arabic copy renders cleanly in Tajawal. */
-  --font-num: var(--font-montserrat), 'Montserrat', sans-serif;
-  --font-ar: var(--font-montserrat), 'Montserrat', 'Tajawal', sans-serif;
-  --font-en: var(--font-montserrat), 'Montserrat', 'Tajawal', sans-serif;
+  --font-num: var(--font-playfair), 'Playfair Display', Georgia, serif;
+  --font-ar: var(--font-playfair), 'Playfair Display', 'Tajawal', Georgia, serif;
+  --font-en: var(--font-playfair), 'Playfair Display', 'Tajawal', Georgia, serif;
 }
 
 /* ── LIGHT MODE PALETTE (Kiton Primary #f4efe7 + Blue-Black Ink) ── */
@@ -150,6 +150,7 @@ body {
   background-color: var(--bg);
   color: var(--fg-body);
   font-family: var(--font-ar);
+  font-variant-numeric: lining-nums;
   line-height: 1.6;
   min-height: 100vh;
   min-height: 100svh;
@@ -176,10 +177,10 @@ html[lang="en"] {
 html[lang="en"] body {
   font-family: var(--font-en);
   font-weight: 400;
-  letter-spacing: 0.015em;
+  letter-spacing: 0.01em;
 }
 
-/* Arabic text inside English page uses Tajawal for Arabic script & Montserrat for digits */
+/* Arabic text inside English page uses Tajawal for Arabic script & Playfair Display for digits */
 :lang(ar), [lang="ar"] {
   font-family: var(--font-ar);
 }

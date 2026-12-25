@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Montserrat } from "next/font/google";
+import { Playfair_Display } from "next/font/google";
 import "./globals.css";
 import "@/styles/design-system.css";
 import { Providers } from "./providers";
@@ -11,10 +11,11 @@ import { DEFAULT_DESCRIPTION, DEFAULT_OG_IMAGE, DEFAULT_TITLE, SITE_NAME } from 
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 
-const montserrat = Montserrat({
+const playfair = Playfair_Display({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  variable: "--font-montserrat",
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
+  variable: "--font-playfair",
   display: "swap",
 });
 
@@ -53,7 +54,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       lang={prefs.locale}
       dir={prefs.locale === "ar" ? "rtl" : "ltr"}
       data-theme={prefs.theme}
-      className={montserrat.variable}
+      className={playfair.variable}
       suppressHydrationWarning
     >
       <head>
