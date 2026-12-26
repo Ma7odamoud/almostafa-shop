@@ -1017,10 +1017,17 @@ export default function AdminDashboard({ email, initialTab = "overview" }: { ema
                                 <td style={{ direction: "ltr", color: f.system ? "var(--fg-body)" : "var(--color-info)" }}>
                                   {f.system ? f.system.sku : (isAr ? "غير مرتبط" : "Unlinked")}
                                 </td>
-                                <td style={{ whiteSpace: "nowrap", color: f.system && f.system.pricePerMeter > 0 ? "var(--fg)" : "var(--color-warning)" }}>
-                                  {f.system && f.system.pricePerMeter > 0
-                                    ? formatPrice(f.system.pricePerMeter, locale)
-                                    : (isAr ? "عند الاستفسار" : "On inquiry")}
+                                <td style={{ whiteSpace: "nowrap", color: f.effectivePricePerMeter > 0 ? "var(--fg)" : "var(--color-warning)" }}>
+                                  <div>
+                                    {f.effectivePricePerMeter > 0
+                                      ? formatPrice(f.effectivePricePerMeter, locale)
+                                      : (isAr ? "عند الاستفسار" : "On inquiry")}
+                                  </div>
+                                  {f.websitePricePerMeter != null && (
+                                    <div style={{ fontSize: 11, color: "var(--fg-muted)", marginTop: 2 }}>
+                                      {isAr ? "سعر مخصص للموقع" : "Website override"}
+                                    </div>
+                                  )}
                                 </td>
                                 <td style={{ whiteSpace: "nowrap", color: soldOut ? "var(--color-error)" : lowStock ? "var(--color-warning)" : "var(--fg)" }}>
                                   {f.system ? `${f.system.availableMeters} ${isAr ? "م" : "m"}` : "—"}
@@ -1082,7 +1089,9 @@ export default function AdminDashboard({ email, initialTab = "overview" }: { ema
                                     {isAr ? f.nameAr || f.nameEn : f.nameEn || f.nameAr}
                                   </div>
                                   <div style={{ fontSize: 12, color: "var(--fg-muted)" }}>
-                                    {f.system ? `${f.system.sku} • ${formatPrice(f.system.pricePerMeter, locale)}` : (isAr ? "غير مرتبط" : "Unlinked")}
+                                    {f.system
+                                      ? `${f.system.sku} • ${f.effectivePricePerMeter > 0 ? formatPrice(f.effectivePricePerMeter, locale) : (isAr ? "عند الاستفسار" : "On inquiry")}`
+                                      : (isAr ? "غير مرتبط" : "Unlinked")}
                                   </div>
                                 </div>
                               </div>

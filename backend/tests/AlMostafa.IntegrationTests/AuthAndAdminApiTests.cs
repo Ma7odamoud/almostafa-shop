@@ -302,6 +302,74 @@ public class AuthAndAdminApiTests(ApiFactory factory) : IClassFixture<ApiFactory
     }
 
     [Fact]
+    public async Task Admin_can_override_website_price_and_reset_to_shop_price()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var admin = await factory.CreateAdminClientAsync();
+        var anonymous = factory.CreateClient();
+        var fabricId = await factory.PresentedFabricAsync(admin, "Price Override Silk", price: 150m, meters: 25m);
+
+        var overridePayload = new
+        {
+            nameAr = "حرير بسعر مخصص",
+            nameEn = "Price Override Silk",
+            descriptionAr = "",
+            descriptionEn = "Smooth",
+            color = "ivory",
+            colorLabel = new { ar = "عاجي", en = "Ivory" },
+            material = "silk",
+            materialLabel = new { ar = "حرير", en = "Silk" },
+            pattern = "plain",
+            photos = Array.Empty<object>(),
+            websitePricePerMeter = 275.5m,
+        };
+
+        var updated = await (await admin.PutAsJsonAsync($"/api/v1/admin/fabrics/{fabricId}/display", overridePayload, ct)).JsonAsync();
+        Assert.Equal(275.5m, updated.GetProperty("websitePricePerMeter").GetDecimal());
+        Assert.Equal(275.5m, updated.GetProperty("effectivePricePerMeter").GetDecimal());
+        Assert.Equal(150m, updated.GetProperty("system").GetProperty("pricePerMeter").GetDecimal());
+
+        var publicItem = await (await anonymous.GetAsync($"/api/v1/fabrics/{fabricId}?t={Guid.NewGuid():N}", ct)).JsonAsync();
+        Assert.Equal(275.5m, publicItem.GetProperty("pricePerMeter").GetDecimal());
+
+        var orderResponse = await anonymous.PostAsJsonAsync("/api/v1/orders", new
+        {
+            name = "Test Buyer",
+            phone = "01012345678",
+            governorate = "cairo",
+            area = "Zamalek",
+            address = "10 Nile St",
+            paymentMethod = "cod",
+            items = new[] { new { fabricId, meters = 2m } },
+        }, ct);
+        orderResponse.EnsureSuccessStatusCode();
+        var order = await orderResponse.JsonAsync();
+        Assert.Equal(551m, order.GetProperty("total").GetDecimal());
+
+        // Clearing websitePricePerMeter reverts to the shop system price.
+        var resetPayload = new
+        {
+            nameAr = "حرير بسعر مخصص",
+            nameEn = "Price Override Silk",
+            descriptionAr = "",
+            descriptionEn = "Smooth",
+            color = "ivory",
+            colorLabel = new { ar = "عاجي", en = "Ivory" },
+            material = "silk",
+            materialLabel = new { ar = "حرير", en = "Silk" },
+            pattern = "plain",
+            photos = Array.Empty<object>(),
+            websitePricePerMeter = (decimal?)null,
+        };
+        var reset = await (await admin.PutAsJsonAsync($"/api/v1/admin/fabrics/{fabricId}/display", resetPayload, ct)).JsonAsync();
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, reset.GetProperty("websitePricePerMeter").ValueKind);
+        Assert.Equal(150m, reset.GetProperty("effectivePricePerMeter").GetDecimal());
+
+        var publicAfterReset = await (await anonymous.GetAsync($"/api/v1/fabrics/{fabricId}?t={Guid.NewGuid():N}", ct)).JsonAsync();
+        Assert.Equal(150m, publicAfterReset.GetProperty("pricePerMeter").GetDecimal());
+    }
+
+    [Fact]
     public async Task Security_headers_are_present()
     {
         var response = await factory.CreateClient().GetAsync("/api/v1/fabrics", TestContext.Current.CancellationToken);

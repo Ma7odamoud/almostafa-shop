@@ -57,6 +57,11 @@ namespace AlMostafa.Infrastructure.Persistence.Migrations
                         .HasColumnType("datetimeoffset")
                         .HasColumnName("updated_at");
 
+                    b.Property<decimal?>("WebsitePricePerMeter")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)")
+                        .HasColumnName("website_price_per_meter");
+
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Color", "AlMostafa.Domain.Catalog.Fabric.Color#FabricAttribute", b1 =>
                         {
                             b1.IsRequired();

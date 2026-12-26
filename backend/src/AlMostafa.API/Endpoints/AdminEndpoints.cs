@@ -57,7 +57,7 @@ internal static class AdminEndpoints
         group.MapPut("/{id}/display", async Task<Ok<AdminFabricDto>> (string id, UpdateFabricDisplayRequest request, FabricManagementService fabrics, CancellationToken ct) =>
                 TypedResults.Ok(await fabrics.UpdateAsync(id, request, ct)))
             .WithName("AdminUpdateFabricDisplay")
-            .WithSummary("Edit what the website owns: photos, display names, description, colour, material, pattern, specifications.")
+            .WithSummary("Edit what the website owns: photos, display names, description, colour, material, pattern, specifications, and optional website price override.")
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound);
 

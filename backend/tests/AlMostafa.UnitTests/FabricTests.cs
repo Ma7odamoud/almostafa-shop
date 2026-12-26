@@ -152,4 +152,36 @@ public class FabricTests
         Assert.Null(fabric.HoverPhoto);
         Assert.False(fabric.HoverSwapEnabled);
     }
+
+    [Fact]
+    public void Website_price_override_takes_precedence_and_clears_back_to_shop_price()
+    {
+        var system = new SystemFabric(1, "SKU-1", "Wool", 2, "صوف", 25000, 1000, true, false);
+        var fabric = Fabric.Create("fab-price", Details(), Now, systemFabricId: 1);
+
+        Assert.Null(fabric.WebsitePricePerMeter);
+        Assert.Equal(250m, fabric.ResolvePricePerMeter(system));
+
+        fabric.Update(Details() with { WebsitePricePerMeter = 319.995m }, Now.AddMinutes(1));
+        Assert.Equal(320m, fabric.WebsitePricePerMeter);
+        Assert.Equal(320m, fabric.ResolvePricePerMeter(system));
+
+        fabric.Update(Details() with { WebsitePricePerMeter = 0m }, Now.AddMinutes(2));
+        Assert.Equal(0m, fabric.WebsitePricePerMeter);
+        Assert.Equal(0m, fabric.ResolvePricePerMeter(system));
+
+        fabric.Update(Details() with { WebsitePricePerMeter = null }, Now.AddMinutes(3));
+        Assert.Null(fabric.WebsitePricePerMeter);
+        Assert.Equal(250m, fabric.ResolvePricePerMeter(system));
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1_000_001)]
+    public void Website_price_rejects_out_of_range_values(decimal invalidPrice)
+    {
+        var ex = Assert.Throws<DomainException>(() =>
+            Fabric.Create("fab-bad-price", Details() with { WebsitePricePerMeter = invalidPrice }, Now));
+        Assert.Equal("invalid_price", ex.Code);
+    }
 }

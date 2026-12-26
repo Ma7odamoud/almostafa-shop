@@ -806,7 +806,7 @@
         "tags": [
           "Admin: Catalog"
         ],
-        "summary": "Edit what the website owns: photos, display names, description, colour, material, pattern, specifications.",
+        "summary": "Edit what the website owns: photos, display names, description, colour, material, pattern, specifications, and optional website price override.",
         "operationId": "AdminUpdateFabricDisplay",
         "parameters": [
           {
@@ -1624,6 +1624,18 @@
           "hoverSwapEnabled": {
             "type": "boolean",
             "default": true
+          },
+          "websitePricePerMeter": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "effectivePricePerMeter": {
+            "type": "number",
+            "format": "double",
+            "default": 0
           }
         }
       },
@@ -2932,6 +2944,13 @@
               "null",
               "boolean"
             ]
+          },
+          "websitePricePerMeter": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           }
         }
       },

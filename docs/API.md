@@ -50,7 +50,7 @@ All public `GET`s above are served from an in-memory cache that expires after 5 
 | GET | `/admin/orders` | Orders newest first. Query `page`, `pageSize`. | 200 `PagedResult<OrderDto>` |
 | POST | `/admin/uploads` | `multipart/form-data`, field `file`. JPEG/PNG/WebP up to `Media:MaxUploadBytes` (20 MB). Stored as WebP, max 2000 px, rotated upright, metadata removed. | 201 `{ url: "/uploads/<hex>.webp" }`, 413, 415 |
 
-`UpdateFabricDisplayRequest` (price, stock, category and visibility are not here: they come from the shop system):
+`UpdateFabricDisplayRequest` (stock, category and visibility come from the shop system; `websitePricePerMeter` optionally overrides the shop system's price on the website):
 
 ```json
 {
@@ -60,6 +60,7 @@ All public `GET`s above are served from an in-memory cache that expires after 5 
   "material": "wool", "materialLabel": { "ar": "صوف", "en": "Wool" },
   "pattern": "plain",                             // plain | checks | stripes | other (label is server-owned)
   "photos": [{ "src": "/uploads/abc.jpg", "alt": "…" }],   // ≤ 12, site-relative paths only
+  "websitePricePerMeter": 300,                    // optional EGP/m override (0–1,000,000); null uses shop system price
   // Optional specifications — shown on the product page only when filled in:
   "compositionAr": "", "compositionEn": "100% Wool, Super 120s",
   "widthCm": 150,                                 // 50–400

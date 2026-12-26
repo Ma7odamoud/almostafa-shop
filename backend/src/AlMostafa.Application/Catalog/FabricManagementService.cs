@@ -164,6 +164,7 @@ public sealed class FabricManagementService(
                 r.Season,
                 new LocalizedText(r.CareAr, r.CareEn)),
             hoverPhoto,
-            r.HoverSwapEnabled ?? true);
+            r.HoverSwapEnabled ?? true,
+            r.WebsitePricePerMeter);
     }
 }

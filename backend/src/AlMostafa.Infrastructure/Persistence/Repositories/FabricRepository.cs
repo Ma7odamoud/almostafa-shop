@@ -150,15 +150,21 @@ internal sealed class FabricRepository(AppDbContext db) : IFabricRepository
             FabricSort.Newest => query.OrderByDescending(f => f.CreatedAt).ThenBy(f => f.Id),
             FabricSort.Name => query.OrderBy(f => f.Name.En).ThenBy(f => f.Name.Ar).ThenBy(f => f.Id),
             // "Price upon inquiry" (no price) sorts last in both directions.
-            FabricSort.PriceAsc => query.OrderBy(f => f.System!.SellPrice == null || f.System.SellPrice <= 0).ThenBy(f => f.System!.SellPrice).ThenBy(f => f.Id),
-            FabricSort.PriceDesc => query.OrderBy(f => f.System!.SellPrice == null || f.System.SellPrice <= 0).ThenByDescending(f => f.System!.SellPrice).ThenBy(f => f.Id),
+            FabricSort.PriceAsc => query
+                .OrderBy(f => (f.WebsitePricePerMeter ?? (f.System != null && f.System.SellPrice != null && f.System.SellPrice > 0 ? f.System.SellPrice.Value / 100m : 0m)) <= 0m)
+                .ThenBy(f => f.WebsitePricePerMeter ?? (f.System != null && f.System.SellPrice != null && f.System.SellPrice > 0 ? f.System.SellPrice.Value / 100m : 0m))
+                .ThenBy(f => f.Id),
+            FabricSort.PriceDesc => query
+                .OrderBy(f => (f.WebsitePricePerMeter ?? (f.System != null && f.System.SellPrice != null && f.System.SellPrice > 0 ? f.System.SellPrice.Value / 100m : 0m)) <= 0m)
+                .ThenByDescending(f => f.WebsitePricePerMeter ?? (f.System != null && f.System.SellPrice != null && f.System.SellPrice > 0 ? f.System.SellPrice.Value / 100m : 0m))
+                .ThenBy(f => f.Id),
             _ => query.OrderBy(f => f.CreatedAt).ThenBy(f => f.Id),
         };
 
     /// <summary>SQL projection of only the columns a card needs (no descriptions, specifications or search text).</summary>
     private static IQueryable<SummaryRow> ToSummaryRows(IQueryable<Fabric> query) =>
         query.Select(f => new SummaryRow(
-            f.Id, f.Name.Ar, f.Name.En, f.System!.SellPrice, f.System.AvailableCm, f.System.TypeId, f.System.TypeName,
+            f.Id, f.Name.Ar, f.Name.En, f.WebsitePricePerMeter, f.System!.SellPrice, f.System.AvailableCm, f.System.TypeId, f.System.TypeName,
             f.Color.Code, f.Color.Label.Ar, f.Color.Label.En,
             f.Material.Code, f.Material.Label.Ar, f.Material.Label.En,
             f.Pattern.Code, f.Pattern.Label.Ar, f.Pattern.Label.En,
@@ -167,7 +173,7 @@ internal sealed class FabricRepository(AppDbContext db) : IFabricRepository
             f.HoverSwapEnabled));
 
     private sealed record SummaryRow(
-        string Id, string NameAr, string NameEn, long? SellPrice, long AvailableCm, int? TypeId, string? TypeName,
+        string Id, string NameAr, string NameEn, decimal? WebsitePricePerMeter, long? SellPrice, long AvailableCm, int? TypeId, string? TypeName,
         string Color, string ColorAr, string ColorEn, string Material, string MaterialAr, string MaterialEn,
         string Pattern, string PatternAr, string PatternEn,
         List<FabricPhoto> Photos,
@@ -180,8 +186,9 @@ internal sealed class FabricRepository(AppDbContext db) : IFabricRepository
             var category = SystemFabric.CategoryOf(TypeId, TypeName);
             var primaryPhoto = Photos.Count > 0 ? new FabricPhotoDto(Photos[0].Src, Photos[0].Alt) : null;
             var hoverPhoto = HoverPhoto is not null ? new FabricPhotoDto(HoverPhoto.Src, HoverPhoto.Alt) : null;
+            var pricePerMeter = WebsitePricePerMeter ?? StockDisplay.Egp(SellPrice);
             return new(
-                Id, NameAr, NameEn, StockDisplay.Egp(SellPrice), StockDisplay.Status(AvailableCm), StockDisplay.Remaining(AvailableCm),
+                Id, NameAr, NameEn, pricePerMeter, StockDisplay.Status(AvailableCm), StockDisplay.Remaining(AvailableCm),
                 Color, new LocalizedTextDto(ColorAr, ColorEn), Material, new LocalizedTextDto(MaterialAr, MaterialEn),
                 Pattern, new LocalizedTextDto(PatternAr, PatternEn), category.Code, LocalizedTextDto.From(category.Label),
                 [.. Photos.Take(2).Select(p => new FabricPhotoDto(p.Src, p.Alt))],

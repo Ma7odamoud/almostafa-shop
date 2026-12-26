@@ -45,7 +45,7 @@ public sealed record FabricDto(
         f.Name.En,
         f.Description.Ar,
         f.Description.En,
-        s.PricePerMeter,
+        f.ResolvePricePerMeter(s),
         StockDisplay.Status(s.AvailableCm),
         StockDisplay.Remaining(s.AvailableCm),
         f.Color.Code,
@@ -151,7 +151,9 @@ public sealed record AdminFabricDto(
     int WaitingForStock,
     FabricPhotoDto? PrimaryPhoto = null,
     FabricPhotoDto? HoverPhoto = null,
-    bool HoverSwapEnabled = true)
+    bool HoverSwapEnabled = true,
+    decimal? WebsitePricePerMeter = null,
+    decimal EffectivePricePerMeter = 0m)
 {
     public static AdminFabricDto From(Fabric f, SystemFabric? s, int waiting) => new(
         f.Id,
@@ -179,12 +181,15 @@ public sealed record AdminFabricDto(
         waiting,
         f.PrimaryPhoto is { } primary ? new FabricPhotoDto(primary.Src, primary.Alt) : null,
         f.HoverPhoto is { } hover ? new FabricPhotoDto(hover.Src, hover.Alt) : null,
-        f.HoverSwapEnabled);
+        f.HoverSwapEnabled,
+        f.WebsitePricePerMeter,
+        f.ResolvePricePerMeter(s));
 }
 
 /// <summary>
-/// Body of the admin update request: only what the website owns. Price, stock, category and whether the fabric
-/// is on the website are set in the shop system. The pattern is sent as a code; its label is server-owned.
+/// Body of the admin update request: what the website owns (display details, photos, and optional website price
+/// override). Stock, category and whether the fabric is on the website are set in the shop system.
+/// The pattern is sent as a code; its label is server-owned.
 /// </summary>
 public sealed record UpdateFabricDisplayRequest(
     string? NameAr,
@@ -206,7 +211,8 @@ public sealed record UpdateFabricDisplayRequest(
     string? CareEn = null,
     FabricPhotoDto? PrimaryPhoto = null,
     FabricPhotoDto? HoverPhoto = null,
-    bool? HoverSwapEnabled = null);
+    bool? HoverSwapEnabled = null,
+    decimal? WebsitePricePerMeter = null);
 
 /// <summary>Links a website fabric to a shop fabric (null unlinks it).</summary>
 public sealed record LinkFabricRequest(int? SystemFabricId);

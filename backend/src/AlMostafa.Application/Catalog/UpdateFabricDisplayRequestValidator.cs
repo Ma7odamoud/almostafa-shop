@@ -48,6 +48,10 @@ public sealed class UpdateFabricDisplayRequestValidator : AbstractValidator<Upda
         RuleForEach(x => x.Photos).ChildRules(ValidatePhoto);
         RuleFor(x => x.PrimaryPhoto).ChildRules(ValidatePhoto!).When(x => x.PrimaryPhoto is not null);
         RuleFor(x => x.HoverPhoto).ChildRules(ValidatePhoto!).When(x => x.HoverPhoto is not null);
+        RuleFor(x => x.WebsitePricePerMeter)
+            .InclusiveBetween(0m, Fabric.MaxPricePerMeter)
+            .When(x => x.WebsitePricePerMeter is not null)
+            .WithMessage($"Website price must be between 0 and {Fabric.MaxPricePerMeter:N0} EGP.");
     }
 
     private static void ValidatePhoto(InlineValidator<FabricPhotoDto> photo)

@@ -48,6 +48,8 @@ internal sealed class FabricConfiguration : IEntityTypeConfiguration<Fabric>
             hover.Property(p => p.Alt).HasColumnName("hover_photo_alt").HasMaxLength(FabricPhoto.MaxAltLength);
         });
         b.Property(f => f.HoverSwapEnabled).HasDefaultValue(true).IsRequired();
+        b.Property(f => f.WebsitePricePerMeter).HasColumnName("website_price_per_meter").HasPrecision(12, 2);
+        b.Ignore(f => f.EffectivePricePerMeter);
 
         // The shop system's fabric (dbo.v_website_fabrics): price, availability, category and listing come from it.
         // No foreign key: the system owns its tables and may replace their rows (full upload from the shop).

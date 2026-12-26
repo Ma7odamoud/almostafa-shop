@@ -267,7 +267,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Edit what the website owns: photos, display names, description, colour, material, pattern, specifications. */
+        /** Edit what the website owns: photos, display names, description, colour, material, pattern, specifications, and optional website price override. */
         put: operations["AdminUpdateFabricDisplay"];
         post?: never;
         delete?: never;
@@ -449,6 +449,13 @@ export interface components {
             hoverPhoto?: null | components["schemas"]["FabricPhotoDto"];
             /** @default true */
             hoverSwapEnabled: boolean;
+            /** Format: double */
+            websitePricePerMeter?: null | number;
+            /**
+             * Format: double
+             * @default 0
+             */
+            effectivePricePerMeter: number;
         };
         AdminFeaturedFabricsDto: {
             savedFabricIds: string[];
@@ -756,6 +763,8 @@ export interface components {
             primaryPhoto?: null | components["schemas"]["FabricPhotoDto"];
             hoverPhoto?: null | components["schemas"]["FabricPhotoDto"];
             hoverSwapEnabled?: null | boolean;
+            /** Format: double */
+            websitePricePerMeter?: null | number;
         };
         UpdateFeaturedFabricsRequest: {
             fabricIds: string[];

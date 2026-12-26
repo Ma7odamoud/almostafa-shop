@@ -431,8 +431,8 @@ export default function FeaturedFabricsPanel({ fabrics, onError }: Props) {
                       <div style={{ fontSize: 12.5, color: "var(--fg-muted)", display: "flex", justifyContent: "space-between", gap: 8 }}>
                         <span>{selected.system?.typeName || selected.materialLabel[locale]}</span>
                         <strong style={{ color: "var(--fg)" }}>
-                          {selected.system && selected.system.pricePerMeter > 0
-                            ? formatPrice(selected.system.pricePerMeter, locale)
+                          {selected.effectivePricePerMeter > 0
+                            ? formatPrice(selected.effectivePricePerMeter, locale)
                             : isAr
                               ? "بالاستفسار"
                               : "Inquiry"}

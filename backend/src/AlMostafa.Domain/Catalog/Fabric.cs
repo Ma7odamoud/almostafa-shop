@@ -17,6 +17,7 @@ public sealed class Fabric
     public const int MaxNameLength = 200;
     public const int MaxDescriptionLength = 4000;
     public const int MaxPhotos = 12;
+    public const decimal MaxPricePerMeter = 1_000_000m;
 
     private List<FabricPhoto> _photos = [];
 
@@ -57,6 +58,18 @@ public sealed class Fabric
     /// <summary>Whether hovering over the storefront fabric card transitions to <see cref="HoverPhoto"/>.</summary>
     public bool HoverSwapEnabled { get; private set; } = true;
 
+    /// <summary>
+    /// Optional website-specific selling price in EGP per metre. When set, it overrides the shop system's
+    /// synced price on the website and in website orders; when null, the shop system's price is used.
+    /// </summary>
+    public decimal? WebsitePricePerMeter { get; private set; }
+
+    /// <summary>Effective selling price per metre shown on the website (website override or shop system price).</summary>
+    public decimal EffectivePricePerMeter => ResolvePricePerMeter(System);
+
+    /// <summary>Resolves the effective selling price per metre against a given shop system record.</summary>
+    public decimal ResolvePricePerMeter(SystemFabric? system) => WebsitePricePerMeter ?? system?.PricePerMeter ?? 0m;
+
     /// <summary>The shop system's fabric this one presents (null: not linked yet, so not on the website).</summary>
     public int? SystemFabricId { get; private set; }
 
@@ -86,6 +99,8 @@ public sealed class Fabric
             throw new DomainException("name_required", "Please provide at least a name in English or Arabic.");
         if (details.Photos.Count > MaxPhotos)
             throw new DomainException("too_many_photos", $"A fabric can have at most {MaxPhotos} photos.");
+        if (details.WebsitePricePerMeter is < 0m or > MaxPricePerMeter)
+            throw new DomainException("invalid_price", $"Website price must be between 0 and {MaxPricePerMeter:N0} EGP.");
 
         Name = details.Name.EnsureMaxLength(MaxNameLength, "name");
         Description = details.Description.EnsureMaxLength(MaxDescriptionLength, "description");
@@ -96,6 +111,9 @@ public sealed class Fabric
         _photos = [.. details.Photos];
         HoverPhoto = details.HoverPhoto;
         HoverSwapEnabled = details.HoverSwapEnabled;
+        WebsitePricePerMeter = details.WebsitePricePerMeter is { } price
+            ? Math.Round(price, 2, MidpointRounding.AwayFromZero)
+            : null;
         UpdatedAt = now;
         RefreshSearchText();
     }
@@ -127,4 +145,5 @@ public sealed record FabricDetails(
     IReadOnlyList<FabricPhoto> Photos,
     FabricSpecifications? Specifications = null,
     FabricPhoto? HoverPhoto = null,
-    bool HoverSwapEnabled = true);
+    bool HoverSwapEnabled = true,
+    decimal? WebsitePricePerMeter = null);

@@ -57,6 +57,9 @@ export default function FabricForm({ fabric, onCancel, onSaved }: Props) {
   const [season, setSeason] = useState<string | null>(fabric.season);
   const [careAr, setCareAr] = useState(fabric.careAr);
   const [careEn, setCareEn] = useState(fabric.careEn);
+  const [websitePriceInput, setWebsitePriceInput] = useState<string>(
+    fabric.websitePricePerMeter != null ? String(fabric.websitePricePerMeter) : "",
+  );
 
   const [primaryPhoto, setPrimaryPhoto] = useState<PhotoItem | null>(initialPrimary);
   const [hoverPhoto, setHoverPhoto] = useState<PhotoItem | null>(initialHover);
@@ -137,11 +140,27 @@ export default function FabricForm({ fabric, onCancel, onSaved }: Props) {
     }
   }
 
+  const parsedWebsitePrice = websitePriceInput.trim() === "" ? null : Number(websitePriceInput);
+  const hasValidWebsitePrice =
+    parsedWebsitePrice !== null && Number.isFinite(parsedWebsitePrice) && parsedWebsitePrice >= 0;
+  const effectivePrice = hasValidWebsitePrice ? parsedWebsitePrice : (system?.pricePerMeter ?? 0);
+
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     if (!nameEn.trim() && !nameAr.trim()) {
       setError(isAr ? "يرجى إدخال اسم القماش بالعربية أو الإنجليزية." : "Please provide at least a name in English or Arabic.");
+      return;
+    }
+    if (
+      parsedWebsitePrice !== null &&
+      (!Number.isFinite(parsedWebsitePrice) || parsedWebsitePrice < 0 || parsedWebsitePrice > 1_000_000)
+    ) {
+      setError(
+        isAr
+          ? "يرجى إدخال سعر موقع صحيح بين 0 و 1,000,000 جنيه."
+          : "Please enter a valid website price between 0 and 1,000,000 EGP.",
+      );
       return;
     }
     setSaving(true);
@@ -168,6 +187,7 @@ export default function FabricForm({ fabric, onCancel, onSaved }: Props) {
         season,
         careAr,
         careEn,
+        websitePricePerMeter: parsedWebsitePrice,
       });
       onSaved();
     } catch (err) {
@@ -416,8 +436,8 @@ export default function FabricForm({ fabric, onCancel, onSaved }: Props) {
             <div style={{ marginTop: 4 }}>
               <div style={{ fontSize: 14, fontWeight: 700, color: "var(--fg)" }}>{displayName}</div>
               <div style={{ fontSize: 12, color: "var(--fg-muted)", marginTop: 3 }}>
-                {system && system.pricePerMeter > 0
-                  ? `${formatPrice(system.pricePerMeter, locale)} / ${isAr ? "متر" : "m"}`
+                {effectivePrice > 0
+                  ? `${formatPrice(effectivePrice, locale)} / ${isAr ? "متر" : "m"}`
                   : (isAr ? "السعر عند الاستفسار" : "Price on inquiry")}
                 {" • "}
                 {system?.typeName || (isAr ? "أقمشة" : "Fabric")}
@@ -519,6 +539,70 @@ export default function FabricForm({ fabric, onCancel, onSaved }: Props) {
               <label className="adm-label">{isAr ? "الاسم بالإنجليزية" : "English Name"}</label>
               <input className="adm-input" dir="ltr" value={nameEn} onChange={(e) => setNameEn(e.target.value)} />
             </div>
+          </div>
+
+          <div
+            style={{
+              padding: "12px 14px",
+              borderRadius: 12,
+              border: "1px solid var(--border-subtle)",
+              background: "var(--bg)",
+              display: "flex",
+              flexDirection: "column",
+              gap: 8,
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+              <label className="adm-label" style={{ marginBottom: 0 }}>
+                {isAr ? "سعر الموقع / متر (جنيه)" : "Website Price / m (EGP)"}
+              </label>
+              {websitePriceInput.trim() !== "" && (
+                <button
+                  type="button"
+                  onClick={() => setWebsitePriceInput("")}
+                  className="adm-pill-btn adm-pill-btn--sm"
+                  style={{ minHeight: 28, padding: "4px 10px", fontSize: 12 }}
+                >
+                  {isAr ? "استعادة سعر نظام المحل" : "Use shop system price"}
+                </button>
+              )}
+            </div>
+            <input
+              type="number"
+              min={0}
+              max={1000000}
+              step="any"
+              dir="ltr"
+              className="adm-input"
+              placeholder={
+                system && system.pricePerMeter > 0
+                  ? isAr
+                    ? `${system.pricePerMeter} (سعر نظام المحل الافتراضي)`
+                    : `${system.pricePerMeter} (default shop system price)`
+                  : isAr
+                    ? "أدخل السعر بالجنيه أو اتركه فارغاً"
+                    : "Enter price in EGP or leave empty"
+              }
+              value={websitePriceInput}
+              onChange={(e) => setWebsitePriceInput(e.target.value)}
+            />
+            <p style={{ fontSize: 12, color: "var(--fg-muted)", lineHeight: 1.5, margin: 0 }}>
+              {hasValidWebsitePrice
+                ? parsedWebsitePrice === 0
+                  ? isAr
+                    ? "سيظهر للعملاء على الموقع «السعر عند الاستفسار» بدلاً من سعر نظام المحل."
+                    : "Storefront customers will see 'Price on inquiry' instead of the shop system price."
+                  : isAr
+                    ? `السعر المعروض على الموقع والطلبات: ${formatPrice(parsedWebsitePrice!, locale)} / متر (لا يتأثر بمزامنة نظام المحل).`
+                    : `Active website & order price: ${formatPrice(parsedWebsitePrice!, locale)} / m (preserved across shop system syncs).`
+                : system && system.pricePerMeter > 0
+                  ? isAr
+                    ? `يُستخدم حالياً سعر نظام المحل (${formatPrice(system.pricePerMeter, locale)} / متر). اكتب سعراً هنا لتعديله على الموقع فقط.`
+                    : `Currently using the shop system price (${formatPrice(system.pricePerMeter, locale)} / m). Enter a value here to override it on the website.`
+                  : isAr
+                    ? "لا يوجد سعر مسجل في نظام المحل. اكتب سعراً هنا ليظهر للعملاء على الموقع."
+                    : "No price is set in the shop system. Enter a price here to display it on the website."}
+            </p>
           </div>
 
           <div>
@@ -657,8 +741,18 @@ export default function FabricForm({ fabric, onCancel, onSaved }: Props) {
                 </div>
               </div>
               <div className="adm-card adm-card--compact" style={{ background: "var(--bg)" }}>
-                <div style={{ fontSize: 11.5, color: "var(--fg-muted)" }}>{isAr ? "السعر / متر" : "Price / m"}</div>
-                <div style={{ fontSize: 14, fontWeight: 700, color: "var(--fg)", marginTop: 4 }}>
+                <div style={{ fontSize: 11.5, color: "var(--fg-muted)" }}>
+                  {isAr ? "سعر النظام / متر" : "Shop Price / m"}
+                </div>
+                <div
+                  style={{
+                    fontSize: 14,
+                    fontWeight: 700,
+                    color: hasValidWebsitePrice ? "var(--fg-muted)" : "var(--fg)",
+                    textDecoration: hasValidWebsitePrice ? "line-through" : "none",
+                    marginTop: 4,
+                  }}
+                >
                   {system.pricePerMeter > 0 ? formatPrice(system.pricePerMeter, locale) : (isAr ? "عند الاستفسار" : "On inquiry")}
                 </div>
               </div>
@@ -679,8 +773,8 @@ export default function FabricForm({ fabric, onCancel, onSaved }: Props) {
 
           <p style={{ fontSize: 12.5, color: "var(--fg-muted)", lineHeight: 1.6 }}>
             {isAr
-              ? "يتم تعديل السعر والمخزون والتصنيف وحالة الإظهار من نظام المحل مباشرة، وتتحدث تلقائياً على الموقع."
-              : "Price, stock, category, and visibility are managed directly in the shop system and sync automatically."}
+              ? "يتم مزامنة المخزون والتصنيف وحالة الإظهار تلقائياً من نظام المحل. يُستخدم سعر نظام المحل افتراضياً ما لم تقم بتعديل «سعر الموقع» في تفاصيل العرض."
+              : "Stock, category, and visibility sync automatically from the shop system. The shop price is used by default unless you set a Website Price in the display details."}
           </p>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>

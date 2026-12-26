@@ -56,7 +56,7 @@ public sealed class CatalogService(IFabricRepository fabrics) : ICatalogPricing
         var found = await fabrics.FindManyAsync(fabricIds, cancellationToken);
         return found
             .Where(f => f.System is { IsListed: true })
-            .ToDictionary(f => f.Id, f => new FabricPriceSnapshot(f.Id, f.Name, f.System!.PricePerMeter, f.System.AvailableMeters));
+            .ToDictionary(f => f.Id, f => new FabricPriceSnapshot(f.Id, f.Name, f.ResolvePricePerMeter(f.System), f.System!.AvailableMeters));
     }
 
     internal static FabricSearchCriteria Normalize(FabricSearchCriteria c) => c with
